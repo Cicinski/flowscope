@@ -1,0 +1,21 @@
+{
+  "name": "flowscope",
+  "version": "0.1.0",
+  "description": "Interactive, step-by-step visualiser of identity flows (OAuth, OIDC, SAML, sessions, SCIM) for juniors",
+  "license": "GPL-3.0-or-later",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.1",
+    "typescript": "5.9.3",
+    "vite": "6.4.5",
+    "vitest": "3.2.4"
+  }
+}
