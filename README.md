@@ -45,17 +45,24 @@ Keyboard: <kbd>→</kbd>/<kbd>←</kbd> step, <kbd>Space</kbd> play, <kbd>1</kbd
 
 ## Deploy (Cloudflare Pages)
 
-The site is served at `flowscope.cicinski.dev` from its own Cloudflare Pages project:
+The site is a Git-connected Cloudflare Pages project: every push to `main` is built and deployed by Cloudflare (no GitHub Actions needed).
 
 | Setting | Value |
 |---|---|
-| Repository | this repo, branch `main` |
+| Project | `flowscope` (`flowscope-d30.pages.dev`) |
+| Production branch | `main` |
 | Build command | `npm run build` |
 | Output directory | `dist` |
 | Node version | from `.node-version` (22) |
-| Custom domain | `flowscope.cicinski.dev` |
+| Custom domain | `flowscope.cicinski.dev` (CNAME → `flowscope-d30.pages.dev`) |
 
 Security headers (CSP with `connect-src 'none'` and `frame-ancestors 'none'`, HSTS, no referrer) come from [public/_headers](public/_headers).
+
+To check a build exactly as Cloudflare will serve it, headers included:
+
+```bash
+npm run build && npx wrangler pages dev dist
+```
 
 ## Adding a flow
 
