@@ -44,6 +44,14 @@ describe.each(flows.map((f) => [f.id, f] as const))("flow %s", (_id, flow) => {
     for (const a of flow.actors) expect(used, `actor ${a.id} is never used`).toContain(a.id);
   });
 
+  it("actor names fit in the diagram header without being cut off", () => {
+    const actors = [...flow.actors, ...(flow.breaks ?? []).flatMap((b) => b.extraActors ?? [])];
+    for (const a of actors) {
+      expect(a.label.length, a.label).toBeLessThanOrEqual(18);
+      expect((a.role ?? "").length, a.role).toBeLessThanOrEqual(25);
+    }
+  });
+
   it("internal steps are self-arrows and self-arrows are internal", () => {
     for (const s of flow.steps) expect(s.kind === "internal", s.id).toBe(s.from === s.to);
   });

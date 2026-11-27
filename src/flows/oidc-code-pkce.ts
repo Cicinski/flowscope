@@ -55,7 +55,7 @@ export const oidcCodePkce: Flow = {
   actors: [
     { id: "browser", label: "Browser", kind: "browser", role: "User agent" },
     { id: "app", label: "Web shop backend", kind: "app", role: "Client / Relying Party" },
-    { id: "idp", label: "Identity provider", kind: "idp", role: "Authorization server / OpenID Provider" },
+    { id: "idp", label: "Identity provider", kind: "idp", role: "OpenID Provider (AS)" },
     { id: "api", label: "Orders API", kind: "api", role: "Resource server" },
   ],
   steps: [

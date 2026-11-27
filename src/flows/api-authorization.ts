@@ -40,8 +40,8 @@ export const apiAuthorization: Flow = {
   actors: [
     { id: "client", label: "Banking app", kind: "app", role: "Client" },
     { id: "api", label: "Payments API", kind: "api", role: "Resource server" },
-    { id: "idp", label: "Authorization server", kind: "idp" },
-    { id: "pdp", label: "Policy engine (OPA)", kind: "policy", role: "Policy decision point" },
+    { id: "idp", label: "Auth server", kind: "idp", role: "Authorization server" },
+    { id: "pdp", label: "Policy engine", kind: "policy", role: "OPA, decision point" },
   ],
   steps: [
     {

@@ -80,6 +80,8 @@ button { cursor: pointer; }
 .top-actions { margin-left: auto; display: flex; gap: 6px; }
 .top-actions button, select { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
 .top-actions button:hover { border-color: var(--accent); }
+.top-actions .by { align-self: center; font-size: 0.9rem; padding: 0 4px; text-decoration: none; }
+.top-actions .by:hover { text-decoration: underline; }
 
 /* ---------- layout */
 .layout { display: grid; grid-template-columns: 290px minmax(0, 1fr); min-height: calc(100vh - 57px); }
@@ -265,6 +267,6 @@ kbd { font-family: var(--mono); font-size: 0.82rem; border: 1px solid var(--line
   .diagram-wrap { max-height: 52vh; }
 }
 @media (max-width: 480px) {
-  .top-actions #keys-btn { display: none; }
+  .top-actions #keys-btn, .top-actions .by { display: none; }
   .controls button[data-act="first"] { display: none; }
 }

@@ -38,7 +38,7 @@ export const clientCredentials: Flow = {
     "Microservices, nightly batch jobs, integrations between companies, CI pipelines calling internal APIs, Entra ID app registrations with application permissions.",
   actors: [
     { id: "svc", label: "Billing service", kind: "service", role: "Confidential client" },
-    { id: "idp", label: "Authorization server", kind: "idp" },
+    { id: "idp", label: "Auth server", kind: "idp", role: "Authorization server" },
     { id: "api", label: "Invoices API", kind: "api", role: "Resource server" },
   ],
   steps: [
@@ -191,7 +191,7 @@ export const clientCredentials: Flow = {
       title: "API does not check the audience",
       change: "The Invoices API validates the signature and expiry, but not `aud`.",
       removeChecks: { "api-call": ["aud is https://invoices.example.com"] },
-      extraActors: [{ id: "attacker", label: "Compromised low-value service", kind: "attacker" }],
+      extraActors: [{ id: "attacker", label: "Hacked service", role: "Low-value, compromised", kind: "attacker" }],
       insert: [
         {
           after: "api-response",

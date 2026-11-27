@@ -2,6 +2,8 @@
 
 **See what really happens in the backend during identity flows, one step at a time.**
 
+Live at **https://flowscope.cicinski.dev**
+
 flowscope is an interactive web tool for people new to identity and access management: junior IAM and backend engineers, developers wiring up login for the first time, and support or security analysts who need to understand what happens behind a login, a token call or a provisioning event.
 
 Pick a flow, press **Next**, and watch it play out on a sequence diagram:
@@ -40,6 +42,20 @@ npm run build      # static site in dist/
 The build is a static site with no backend, no tracking and no network access (its Content Security Policy sets `connect-src 'none'`). It works from any sub-path, so it can be hosted on the portfolio site or opened offline.
 
 Keyboard: <kbd>→</kbd>/<kbd>←</kbd> step, <kbd>Space</kbd> play, <kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> explanation level, <kbd>b</kbd> cycle break-it scenarios. Every step has a shareable URL, e.g. `#/oidc-code-pkce/8?break=no-pkce`.
+
+## Deploy (Cloudflare Pages)
+
+The site is served at `flowscope.cicinski.dev` from its own Cloudflare Pages project:
+
+| Setting | Value |
+|---|---|
+| Repository | this repo, branch `main` |
+| Build command | `npm run build` |
+| Output directory | `dist` |
+| Node version | from `.node-version` (22) |
+| Custom domain | `flowscope.cicinski.dev` |
+
+Security headers (CSP with `connect-src 'none'` and `frame-ancestors 'none'`, HSTS, no referrer) come from [public/_headers](public/_headers).
 
 ## Adding a flow
 

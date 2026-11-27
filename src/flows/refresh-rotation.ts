@@ -11,7 +11,7 @@ export const refreshRotation: Flow = {
     "Mobile apps that keep you logged in for weeks, single-page apps, any client that calls APIs for longer than a few minutes. Keycloak, Auth0 and Okta all have a \"refresh token rotation\" switch.",
   actors: [
     { id: "app", label: "Mobile app", kind: "app", role: "Public client" },
-    { id: "idp", label: "Authorization server", kind: "idp" },
+    { id: "idp", label: "Auth server", kind: "idp", role: "Authorization server" },
     { id: "api", label: "API", kind: "api" },
   ],
   steps: [

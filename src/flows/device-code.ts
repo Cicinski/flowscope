@@ -10,10 +10,10 @@ export const deviceCode: Flow = {
   whereYouSeeIt:
     "Smart-TV streaming apps, game consoles, `az login --use-device-code`, `gh auth login`, AWS CLI SSO, IoT devices.",
   actors: [
-    { id: "device", label: "TV app", kind: "device", role: "Client (input-constrained)" },
+    { id: "device", label: "TV app", kind: "device", role: "Client, no keyboard" },
     { id: "user", label: "User", kind: "user" },
     { id: "phone", label: "Phone browser", kind: "browser" },
-    { id: "idp", label: "Authorization server", kind: "idp" },
+    { id: "idp", label: "Auth server", kind: "idp", role: "Authorization server" },
   ],
   steps: [
     {
