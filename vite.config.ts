@@ -9,7 +9,12 @@ const CSP =
 export default defineConfig({
   // Relative base so the built app works from any sub-path (e.g. portfolio-site/tools/flowscope/).
   base: "./",
-  build: { target: "es2022", sourcemap: false },
+  build: {
+    target: "es2022",
+    sourcemap: false,
+    // Two pages: the viewer, and the flow builder at builder/ (an editor, kept separate from the reading experience).
+    rollupOptions: { input: { main: "index.html", builder: "builder/index.html" } },
+  },
   plugins: [
     {
       name: "flowscope-csp",

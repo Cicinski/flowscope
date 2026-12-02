@@ -1,0 +1,344 @@
+import "./styles.css";
+import "./builder.css";
+import { categoryOrder, flows } from "./flows";
+import { parseFlow, serializeFlow, TEMPLATE } from "./lib/dsl";
+import { escapeHtml } from "./lib/markup";
+import { encodeShare } from "./lib/share";
+import { drafts, store } from "./lib/store";
+import { validateFlow } from "./lib/validate";
+import { download, draftTitle, importText, LONG_LINK, previewable } from "./ui/builder";
+import { fillGlossary, setupPopover, wireDialog, wireKeys, wireMenus, wireTheme } from "./ui/chrome";
+import { Player } from "./ui/player";
+
+/*
+ * The flow builder page: an editor on the left, the live player on the right.
+ * Address: builder/#/<draft id>. Drafts live in this browser's localStorage only.
+ */
+
+const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
+const ta = $<HTMLTextAreaElement>("#bld-text");
+const gutter = $("#st-gutter");
+const statusEl = $("#bld-status");
+const problemsEl = $("#bld-errors");
+const previewEl = $("#bld-preview");
+const draftSelect = $<HTMLSelectElement>("#bld-drafts");
+
+let id = "";
+let player: Player | undefined;
+let saveTimer: number | undefined;
+let saved = true;
+let deleted = false;
+let problemLines = new Set<number>();
+let problemCount = 0;
+let problemsOpen = store.get("builder.problems") !== "closed";
+
+// ---------- drafts
+
+function idFromHash(): string | undefined {
+  return location.hash.match(/^#\/([\w-]+)/)?.[1];
+}
+
+function load(want: string | undefined) {
+  let d = want ? drafts.get(want) : drafts.all()[0];
+  if (!d) {
+    d = { id: drafts.newId(), text: TEMPLATE, updated: Date.now() };
+    drafts.save(d);
+  }
+  id = d.id;
+  deleted = false;
+  saved = true;
+  if (idFromHash() !== id) history.replaceState(null, "", `#/${id}`);
+  ta.value = d.text;
+  ta.setSelectionRange(0, 0);
+  ta.scrollTop = 0;
+  player?.destroy();
+  player = undefined;
+  renderDrafts();
+  refresh();
+}
+
+function flush() {
+  window.clearTimeout(saveTimer);
+  if (deleted || drafts.get(id)?.text === ta.value) return;
+  drafts.save({ id, text: ta.value, updated: Date.now() });
+  saved = true;
+}
+
+function open(next: string) {
+  flush();
+  if (next === id) return;
+  location.hash = `#/${next}`; // hashchange loads it, and Back returns to the previous draft
+}
+
+function newDraft(text: string) {
+  flush();
+  const d = { id: drafts.newId(), text, updated: Date.now() };
+  drafts.save(d);
+  open(d.id);
+}
+
+function renderDrafts() {
+  draftSelect.innerHTML = drafts
+    .all()
+    .map((d) => `<option value="${escapeHtml(d.id)}" ${d.id === id ? "selected" : ""}>${escapeHtml(draftTitle(d.text))}</option>`)
+    .join("");
+  document.title = `${draftTitle(ta.value)} · Flow builder · flowscope`;
+  $<HTMLAnchorElement>("#open-full").href = `../#/my/${id}`;
+}
+
+// ---------- editor: gutter, problems, status
+
+function renderGutter() {
+  const n = ta.value.split("\n").length;
+  let out = "";
+  for (let i = 1; i <= n; i++) out += problemLines.has(i) ? `<span class="bad">${i}</span>\n` : `${i}\n`;
+  gutter.innerHTML = out;
+  gutter.scrollTop = ta.scrollTop;
+}
+
+function cursorPos(): string {
+  const before = ta.value.slice(0, ta.selectionStart);
+  const line = before.split("\n").length;
+  return `Ln ${line}, Col ${before.length - before.lastIndexOf("\n")}`;
+}
+
+function renderStatus() {
+  const state = saved ? "Saved in this browser" : "Editing…";
+  const probs = problemCount
+    ? `<button type="button" class="st-probs bad" aria-expanded="${problemsOpen}" aria-controls="bld-errors">✕ ${problemCount} problem${problemCount === 1 ? "" : "s"}</button>`
+    : `<span class="st-probs ok">✓ No problems</span>`;
+  statusEl.innerHTML = `${probs}<span class="st-pos">${cursorPos()}</span><span class="st-saved">${state}</span>`;
+  problemsEl.hidden = !problemCount || !problemsOpen;
+}
+
+function goToLine(line: number) {
+  const lines = ta.value.split("\n");
+  const start = lines.slice(0, line - 1).reduce((n, l) => n + l.length + 1, 0);
+  ta.focus();
+  ta.setSelectionRange(start, start + (lines[line - 1]?.length ?? 0));
+  const lh = parseFloat(getComputedStyle(ta).lineHeight) || 20;
+  ta.scrollTop = Math.max(0, (line - 4) * lh);
+}
+
+function refresh() {
+  const { flow, errors } = parseFlow(ta.value);
+  const problems = validateFlow(flow);
+  problemLines = new Set(errors.map((e) => e.line));
+  problemCount = errors.length + problems.length;
+  problemsEl.innerHTML = `<ul>${errors
+    .map((e) => `<li><button type="button" class="st-line" data-line="${e.line}">Line ${e.line}</button>${escapeHtml(e.message)}</li>`)
+    .join("")}${problems.map((p) => `<li><span class="st-line">Flow</span>${escapeHtml(p)}</li>`).join("")}</ul>`;
+  renderGutter();
+  renderStatus();
+
+  if (!flow.actors.length || !flow.steps.length) {
+    player?.destroy();
+    player = undefined;
+    previewEl.innerHTML = `<div class="st-empty"><p><strong>Nothing to preview yet.</strong></p><p>Add at least one <code>actor</code> and one <code>step</code>, or start from a built-in flow with <em>New</em>.</p></div>`;
+    return;
+  }
+  const f = previewable(flow);
+  if (!player) {
+    previewEl.innerHTML = "";
+    player = new Player(previewEl, f, { idPrefix: "bp" });
+    player.render();
+  } else player.show(f, player.scenario, player.step);
+}
+
+ta.addEventListener("input", () => {
+  saved = false;
+  renderGutter();
+  renderStatus();
+  window.clearTimeout(saveTimer);
+  saveTimer = window.setTimeout(() => {
+    const before = draftTitle(drafts.get(id)?.text ?? "");
+    flush();
+    refresh();
+    if (draftTitle(ta.value) !== before) renderDrafts();
+  }, 250);
+});
+ta.addEventListener("scroll", () => {
+  gutter.scrollTop = ta.scrollTop;
+});
+for (const ev of ["keyup", "click", "select"]) ta.addEventListener(ev, () => (statusEl.querySelector(".st-pos")!.textContent = cursorPos()));
+
+// Tab indents (two spaces). Escape first lets Tab move focus out again, so the editor is never a keyboard trap.
+let tabEscapes = false;
+ta.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    tabEscapes = true;
+    return;
+  }
+  if (e.key === "Tab" && !tabEscapes && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
+    e.preventDefault();
+    document.execCommand("insertText", false, "  "); // keeps the browser's undo history
+  }
+  tabEscapes = false;
+});
+
+statusEl.addEventListener("click", (e) => {
+  if (!(e.target as Element).closest(".st-probs.bad")) return;
+  problemsOpen = !problemsOpen;
+  store.set("builder.problems", problemsOpen ? "open" : "closed");
+  renderStatus();
+});
+problemsEl.addEventListener("click", (e) => {
+  const line = Number((e.target as HTMLElement).closest<HTMLElement>("[data-line]")?.dataset.line);
+  if (line) goToLine(line);
+});
+
+// ---------- toolbar and menus
+
+draftSelect.addEventListener("change", () => open(draftSelect.value));
+
+$("#new-menu").innerHTML =
+  `<button type="button" role="menuitem" data-new="">Blank starter flow</button><hr><p class="menu-head">Copy a built-in flow</p>` +
+  categoryOrder
+    .map((cat) => {
+      const list = flows.filter((f) => f.category === cat);
+      return list.length
+        ? `<p class="menu-cat">${escapeHtml(cat)}</p>${list.map((f) => `<button type="button" role="menuitem" data-new="${escapeHtml(f.id)}">${escapeHtml(f.title)}</button>`).join("")}`
+        : "";
+    })
+    .join("");
+$("#new-menu").addEventListener("click", (e) => {
+  const b = (e.target as Element).closest<HTMLElement>("[data-new]");
+  if (!b) return;
+  const f = flows.find((x) => x.id === b.dataset.new);
+  newDraft(f ? serializeFlow({ ...f, id: `${f.id}-copy`, title: `${f.title} (copy)`, category: "My flows" }) : TEMPLATE);
+});
+
+const importInput = $<HTMLInputElement>("#bld-import");
+importInput.closest("label")!.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
+    importInput.click();
+  }
+});
+importInput.addEventListener("change", async () => {
+  const file = importInput.files?.[0];
+  importInput.value = "";
+  if (!file) return;
+  try {
+    if (file.size > 512 * 1024) throw new Error("the file is larger than 512 KB");
+    newDraft(importText(await file.text()));
+  } catch (err) {
+    alert(`Import failed: ${(err as Error).message}`);
+  }
+});
+
+document.querySelector(".st-editor .menu-pop:not(#new-menu)")!.addEventListener("click", (e) => {
+  const b = (e.target as Element).closest<HTMLElement>("[data-b]")?.dataset.b;
+  if (b === "export") {
+    flush();
+    download(`${parseFlow(ta.value).flow.id || "flow"}.flow`, ta.value);
+  } else if (b === "duplicate") newDraft(ta.value);
+  else if (b === "delete") {
+    if (!confirm(`Delete the draft "${draftTitle(ta.value)}"? This cannot be undone (export it first if you want to keep it).`)) return;
+    window.clearTimeout(saveTimer);
+    deleted = true;
+    drafts.remove(id);
+    const next = drafts.all()[0];
+    history.replaceState(null, "", next ? `#/${next.id}` : "#/");
+    load(next?.id);
+  }
+});
+
+$("#open-full").addEventListener("click", flush);
+
+// ---------- share
+
+const shareDlg = $<HTMLDialogElement>("#share-dlg");
+const shareUrl = $<HTMLInputElement>("#share-url");
+wireDialog(null, shareDlg);
+$("#share-btn").addEventListener("click", async () => {
+  flush();
+  const url = `${new URL("../", location.href).href}#/s/${await encodeShare(ta.value)}`;
+  shareUrl.value = url;
+  $("#share-note").innerHTML =
+    url.length > LONG_LINK
+      ? `<strong>This link is ${url.length.toLocaleString("en")} characters long.</strong> Some chat tools cut long links; use <em>File → Export</em> to send the file instead.`
+      : `${url.length.toLocaleString("en")} characters.`;
+  $("#share-copy").textContent = "Copy";
+  shareDlg.showModal();
+  shareUrl.select();
+});
+$("#share-copy").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(shareUrl.value);
+    $("#share-copy").textContent = "Copied ✓";
+  } catch {
+    shareUrl.select();
+    $("#share-copy").textContent = "Press Ctrl+C";
+  }
+});
+
+// ---------- resizable split
+
+const work = $("#st-work");
+const split = $("#st-split");
+function setSplit(pct: number) {
+  pct = Math.min(70, Math.max(25, pct));
+  work.style.setProperty("--split", `${pct}%`);
+  split.setAttribute("aria-valuenow", String(Math.round(pct)));
+  store.set("builder.split", String(Math.round(pct)));
+}
+setSplit(Number(store.get("builder.split")) || 42);
+split.setAttribute("aria-valuemin", "25");
+split.setAttribute("aria-valuemax", "70");
+split.addEventListener("pointerdown", (e) => {
+  split.setPointerCapture(e.pointerId);
+  document.body.classList.add("dragging");
+  const move = (ev: PointerEvent) => {
+    const r = work.getBoundingClientRect();
+    setSplit(((ev.clientX - r.left) / r.width) * 100);
+  };
+  const up = () => {
+    split.removeEventListener("pointermove", move);
+    document.body.classList.remove("dragging");
+  };
+  split.addEventListener("pointermove", move);
+  split.addEventListener("pointerup", up, { once: true });
+});
+split.addEventListener("keydown", (e) => {
+  const cur = Number(split.getAttribute("aria-valuenow"));
+  if (e.key === "ArrowLeft") setSplit(cur - 3);
+  else if (e.key === "ArrowRight") setSplit(cur + 3);
+  else return;
+  e.preventDefault();
+});
+
+// ---------- presentation mode
+
+const presenting = () => document.body.classList.contains("present");
+function setPresent(on: boolean) {
+  if (on) flush();
+  document.body.classList.toggle("present", on);
+  $("#present-btn").setAttribute("aria-pressed", String(on));
+  if (on) previewEl.focus({ preventScroll: true });
+}
+$("#present-btn").addEventListener("click", () => setPresent(!presenting()));
+$("#exit-present").addEventListener("click", () => setPresent(false));
+
+// ---------- page furniture
+
+wireMenus();
+wireKeys({ present: presenting, setPresent, handle: (k) => player?.handleKey(k) ?? false });
+setupPopover();
+fillGlossary($("#glossary-list"));
+wireDialog($("#glossary-btn"), $<HTMLDialogElement>("#glossary-dlg"));
+wireDialog($("#keys-btn"), $<HTMLDialogElement>("#keys-dlg"));
+wireDialog($("#syntax-btn"), $<HTMLDialogElement>("#syntax-dlg"));
+wireTheme($("#theme-btn"));
+
+window.addEventListener("hashchange", () => {
+  const want = idFromHash();
+  if (want && want !== id) {
+    flush();
+    load(want);
+  }
+});
+window.addEventListener("pagehide", flush);
+document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && flush());
+
+load(idFromHash());

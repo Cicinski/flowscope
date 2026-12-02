@@ -49,7 +49,7 @@ SAML vs OIDC, OIDC vs FAPI 2.0, SAML single logout vs OIDC back-channel logout, 
 
 ## Flow builder (for architects)
 
-`#/builder` lets you describe your own architecture and get the full player for a demo: explanation levels, checks, decoded artefacts and break-it scenarios. The format is line-based and close to Mermaid:
+The builder is its own page, [`/builder/`](https://flowscope.cicinski.dev/builder/): an editor with line numbers and live problems on the left, the full player on the right, and a resizable split between them. Describe your own architecture and get the full player for a demo: explanation levels, checks, decoded artefacts and break-it scenarios. The format is line-based and close to Mermaid:
 
 ```text
 title: Partner login through our API gateway

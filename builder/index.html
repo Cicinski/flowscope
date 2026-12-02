@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="flowscope flow builder: describe your own identity architecture in a few lines of text and present it step by step, with checks, real artefacts and break-it scenarios." />
+    <meta name="theme-color" content="#5b34c4" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <title>Flow builder · flowscope</title>
+    <script src="../theme.js"></script>
+  </head>
+  <body class="studio">
+    <a class="skip" href="#bld-text">Skip to the editor</a>
+    <header class="top st-top">
+      <a class="brand" href="../" aria-label="flowscope: all flows"><span class="logo" aria-hidden="true">⟿</span><span>flow<b>scope</b></span></a>
+      <span class="st-crumb" aria-hidden="true">/</span>
+      <span class="st-product">Flow builder</span>
+      <nav class="top-actions" aria-label="Builder">
+        <button type="button" id="syntax-btn">Syntax</button>
+        <button type="button" id="glossary-btn" class="st-wide">Glossary</button>
+        <button type="button" id="keys-btn" class="st-wide" aria-label="Keyboard shortcuts">⌨</button>
+        <button type="button" id="theme-btn" aria-label="Switch light or dark theme">◐</button>
+        <span class="st-div" aria-hidden="true"></span>
+        <button type="button" id="share-btn">Share</button>
+        <button type="button" id="present-btn" class="primary" aria-pressed="false" title="Presentation mode (p)">▶ Present</button>
+        <a class="by st-wide" href="../">All flows</a>
+      </nav>
+    </header>
+
+    <div class="st-work" id="st-work">
+      <section class="st-pane st-editor" aria-label="Editor">
+        <div class="st-pane-head">
+          <label class="st-draft"><span class="sr">Draft</span><select id="bld-drafts"></select></label>
+          <details class="menu">
+            <summary>New</summary>
+            <div class="menu-pop" role="menu" id="new-menu"></div>
+          </details>
+          <details class="menu">
+            <summary aria-label="More draft actions">File</summary>
+            <div class="menu-pop" role="menu">
+              <label role="menuitem" tabindex="0" class="menu-file">Import a file…<input type="file" id="bld-import" accept=".flow,.txt,.json,text/plain,application/json" class="sr"></label>
+              <button type="button" role="menuitem" data-b="export">Export as .flow file</button>
+              <button type="button" role="menuitem" data-b="duplicate">Duplicate this draft</button>
+              <hr>
+              <button type="button" role="menuitem" data-b="delete" class="danger">Delete this draft…</button>
+            </div>
+          </details>
+        </div>
+        <div class="st-code">
+          <pre class="st-gutter" id="st-gutter" aria-hidden="true"></pre>
+          <label for="bld-text" class="sr">Flow definition</label>
+          <textarea id="bld-text" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+        </div>
+        <div class="st-status" id="bld-status" role="status" aria-live="polite"></div>
+        <div class="st-problems" id="bld-errors" hidden></div>
+      </section>
+
+      <div class="st-split" id="st-split" role="separator" aria-orientation="vertical" aria-label="Resize editor" tabindex="0"></div>
+
+      <section class="st-pane st-preview" aria-label="Preview">
+        <div class="st-pane-head">
+          <span class="st-label">Preview</span>
+          <a class="st-open" id="open-full" href="../">Open in the viewer ↗</a>
+        </div>
+        <div class="st-scroll"><main id="bld-preview" tabindex="-1"></main></div>
+      </section>
+    </div>
+
+    <button type="button" class="st-exit" id="exit-present">Exit presentation <kbd>Esc</kbd></button>
+
+    <dialog id="syntax-dlg" class="sheet" aria-labelledby="syntax-title">
+      <button type="button" class="close" aria-label="Close">✕</button>
+      <h2 id="syntax-title">Syntax</h2>
+      <p class="muted">One statement per line. Lines starting with <code>#</code> are comments. Indentation is only for readability.</p>
+      <h3>Flow</h3>
+      <pre class="raw">title: Partner login through our API gateway
+flow: partner-login        category: My flows
+level: basics | intermediate | advanced
+summary: One or two sentences.
+where: Where people meet this in real life.
+ref: Label | https://…</pre>
+      <h3>Actors</h3>
+      <pre class="raw">actor &lt;id&gt;: &lt;name&gt; [&lt;kind&gt;] &lt;role&gt;
+actor idp: Partner IdP [idp] Their Entra ID</pre>
+      <p class="muted">Kinds: <code>user</code> <code>browser</code> <code>app</code> <code>idp</code> <code>api</code> <code>service</code> <code>store</code> <code>policy</code> <code>device</code> <code>attacker</code></p>
+      <h3>Steps</h3>
+      <pre class="raw">step &lt;id&gt;: &lt;from&gt; &lt;arrow&gt; &lt;to&gt;: &lt;arrow label&gt;
+  title: …
+  new: …          (for newcomers)
+  engineer: …     (for engineers)
+  security: …     (for security reviewers)
+  check: …        (one per line)
+  ref: Label | https://…
+  artefact &lt;http|jwt|url|json|xml|text&gt;: &lt;label&gt;
+    | content line (repeat)
+    field &lt;name&gt;: explanation</pre>
+      <table class="fields">
+        <tbody>
+          <tr><th><code>-&gt;</code></th><td>request</td></tr>
+          <tr><th><code>--&gt;</code></th><td>response</td></tr>
+          <tr><th><code>~&gt;</code></th><td>redirect through the browser</td></tr>
+          <tr><th><code>=&gt;</code></th><td>human action</td></tr>
+          <tr><th>same actor twice</th><td>internal check</td></tr>
+        </tbody>
+      </table>
+      <h3>Break it</h3>
+      <pre class="raw">break &lt;id&gt;: &lt;title&gt;
+  change: what is switched off
+  outcome: what the attacker gets
+  fix: how to prevent it
+  remove &lt;step id&gt;: &lt;exact check text&gt;
+  actor &lt;id&gt;: &lt;name&gt; [attacker] &lt;role&gt;
+  after &lt;step id | @start&gt;:
+    step …   (attack steps)</pre>
+      <p class="muted">Everything after the first <code>break</code> belongs to break scenarios.</p>
+      <h3>Text</h3>
+      <p class="muted"><code>`code`</code>, <code>**bold**</code>, <code>*italic*</code> and <code>[[glossary term]]</code>. A <code>jwt</code> artefact is decoded and every claim shown; a <code>url</code> artefact is split into parameters.</p>
+    </dialog>
+
+    <dialog id="share-dlg" aria-labelledby="share-title">
+      <button type="button" class="close" aria-label="Close">✕</button>
+      <h2 id="share-title">Share this flow</h2>
+      <p>The whole flow is inside the link itself, after the <code>#</code>, which browsers never send to a server. Anyone with the link can view it.</p>
+      <div class="st-share-row">
+        <input type="text" id="share-url" readonly aria-label="Share link">
+        <button type="button" id="share-copy" class="primary">Copy</button>
+      </div>
+      <p id="share-note" class="muted"></p>
+    </dialog>
+
+    <dialog id="glossary-dlg" aria-labelledby="glossary-title">
+      <button type="button" class="close" aria-label="Close">✕</button>
+      <h2 id="glossary-title">Glossary</h2>
+      <dl id="glossary-list"></dl>
+    </dialog>
+    <dialog id="keys-dlg" aria-labelledby="keys-title">
+      <button type="button" class="close" aria-label="Close">✕</button>
+      <h2 id="keys-title">Keyboard shortcuts</h2>
+      <p class="muted">Outside the editor:</p>
+      <dl class="keys">
+        <dt><kbd>→</kbd> / <kbd>←</kbd></dt><dd>Next / previous step</dd>
+        <dt><kbd>Space</kbd></dt><dd>Play / pause</dd>
+        <dt><kbd>Home</kbd> / <kbd>End</kbd></dt><dd>First / last step</dd>
+        <dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>Explanation level: new / engineer / security</dd>
+        <dt><kbd>b</kbd></dt><dd>Cycle through "break it" scenarios</dd>
+        <dt><kbd>p</kbd></dt><dd>Presentation mode on / off (<kbd>Esc</kbd> leaves it)</dd>
+      </dl>
+      <p class="muted">In the editor: <kbd>Tab</kbd> indents two spaces, <kbd>Esc</kbd> then <kbd>Tab</kbd> leaves the editor.</p>
+    </dialog>
+    <div id="popover" role="tooltip" hidden></div>
+    <script type="module" src="../src/builder.ts"></script>
+  </body>
+</html>

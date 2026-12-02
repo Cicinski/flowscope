@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0 (2026-12-02)
+
+### Flow builder on its own page
+- The builder moved out of the viewer to `/builder/`: a full-height workspace with the editor (line numbers, problem lines marked in the margin, a status bar and a problems list you can click) on the left and the live player on the right, with a draggable split.
+- Toolbar reorganised: a draft switcher, a *New* menu (blank starter or a copy of any built-in flow), a *File* menu (import, export, duplicate, delete), a *Share* dialog, and the syntax reference as a side panel.
+- Presentation mode runs inside the builder (no editor, larger text; `Esc` or the corner button leaves it).
+- `Tab` indents in the editor; `Esc` then `Tab` moves focus out, so the editor is not a keyboard trap.
+- Old `#/builder/<draft>` links forward to the new page.
+
 ## 1.0.0 (2026-12-02)
 
 First complete release.

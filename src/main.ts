@@ -2,20 +2,20 @@ import "./styles.css";
 import type { Flow } from "./model";
 import { categoryOrder, flows } from "./flows";
 import { comparisons } from "./compare";
-import { glossary, lookup } from "./glossary";
 import { parseFlow } from "./lib/dsl";
-import { escapeHtml, renderMarkup } from "./lib/markup";
+import { escapeHtml } from "./lib/markup";
 import { decodeShare } from "./lib/share";
-import { drafts, store } from "./lib/store";
-import { DEPTHS, depth, Player } from "./ui/player";
+import { drafts } from "./lib/store";
+import { Player } from "./ui/player";
 import { renderCompare } from "./ui/compare";
-import { draftTitle, previewable, renderBuilder } from "./ui/builder";
+import { draftTitle, previewable } from "./ui/builder";
+import { fillGlossary, setupPopover, wireDialog, wireKeys, wireTheme } from "./ui/chrome";
 
 /*
  * Routes (all in the URL fragment, so the static site needs no server routing):
  *   #/<flow>/<step>?break=<id>     built-in flow
  *   #/compare/<a>/<b>              two flows side by side
- *   #/builder/<draft>              flow builder
+ *   #/builder/<draft>              old builder address: forwards to builder/ (the builder is its own page)
  *   #/my/<draft>/<step>?break=…    a draft from the builder, full view
  *   #/s/<payload>/<step>?break=…   a flow shared as a link (the flow is inside the payload)
  */
@@ -32,6 +32,10 @@ interface View {
 }
 let view: View | undefined;
 
+/** The flow builder is a separate page (an editor, not part of the reading experience). */
+const BUILDER = "./builder/";
+const builderFor = (id: string) => `${BUILDER}#/${id}`;
+
 function navigate(hash: string, replace = false) {
   if (replace) {
     history.replaceState(null, "", hash);
@@ -46,7 +50,6 @@ function navigate(hash: string, replace = false) {
 function currentNavKey(): string {
   const h = location.hash;
   if (h.startsWith("#/compare")) return "compare";
-  if (h.startsWith("#/builder")) return "builder";
   const my = h.match(/^#\/my\/([\w-]+)/);
   if (my) return `my:${my[1]}`;
   if (h.startsWith("#/s/")) return "shared";
@@ -60,10 +63,10 @@ function renderNav() {
   const mine = drafts.all();
   $("#flow-nav").innerHTML =
     `<section><h2>Tools</h2><ul>${link("#/compare", "compare", "Compare two flows", `<span class="lvl">${comparisons.length} sets</span>`)}${link(
-      "#/builder",
+      BUILDER,
       "builder",
       "Flow builder (for architects)",
-      `<span class="lvl">new</span>`,
+      `<span class="lvl">editor ↗</span>`,
     )}</ul></section>` +
     categoryOrder
       .map((cat) => {
@@ -89,7 +92,11 @@ function renderNav() {
 
 $<HTMLSelectElement>("#flow-select").addEventListener("change", (e) => {
   const v = (e.target as HTMLSelectElement).value;
-  navigate(v === "compare" ? "#/compare" : v === "builder" ? "#/builder" : v.startsWith("my:") ? `#/my/${v.slice(3)}` : `#/${v}`);
+  if (v === "builder") {
+    location.href = BUILDER;
+    return;
+  }
+  navigate(v === "compare" ? "#/compare" : v.startsWith("my:") ? `#/my/${v.slice(3)}` : `#/${v}`);
 });
 
 // ---------- views
@@ -145,22 +152,17 @@ async function route() {
     document.title = "Compare flows · flowscope";
     next = { key, handleKey: v.handleKey, destroy: v.destroy };
   } else if ((m = h.match(/^#\/builder(?:\/([\w-]+))?\/?$/))) {
-    const key = `builder:${m[1] ?? ""}`;
-    if (view?.key === key) return;
-    view?.destroy();
-    document.title = "Flow builder · flowscope";
-    const v = renderBuilder(main, flows, m[1], { navigate, draftsChanged: renderNav, present: setPresent });
-    // The builder may have picked or created a draft and rewritten the hash.
-    next = { key: `builder:${location.hash.match(/^#\/builder\/([\w-]+)/)?.[1] ?? ""}`, ...v };
+    location.replace(m[1] ? builderFor(m[1]) : BUILDER);
+    return;
   } else if ((m = h.match(/^#\/my\/([\w-]+)(.*)$/))) {
     const key = `my:${m[1]}`;
     if (sameFlow(key, m[2])) return;
     view?.destroy();
     const d = drafts.get(m[1]);
-    if (!d) next = messageView(key, "Draft not found", `<p>This draft is not in this browser's storage. Drafts are stored per browser; <a href="#/builder">open the flow builder</a>.</p>`);
+    if (!d) next = messageView(key, "Draft not found", `<p>This draft is not in this browser's storage. Drafts are stored per browser; <a href="${BUILDER}">open the flow builder</a>.</p>`);
     else {
       const q = parseStepQuery(m[2]);
-      const banner = `<p class="banner mine">Your draft. <a href="#/builder/${escapeHtml(d.id)}">Edit in the flow builder</a></p>`;
+      const banner = `<p class="banner mine">Your draft. <a href="${escapeHtml(builderFor(d.id))}">Edit in the flow builder</a></p>`;
       next = flowView(key, previewable(parseFlow(d.text).flow), `#/my/${d.id}`, q.step, q.scenario, banner);
     }
   } else if ((m = h.match(/^#\/s\/([A-Za-z0-9_-]+)(.*)$/))) {
@@ -183,9 +185,9 @@ async function route() {
     if (sharedCache) {
       const d = { id: drafts.newId(), text: sharedCache.text, updated: Date.now() };
       drafts.save(d);
-      navigate(`#/builder/${d.id}`, true);
-    } else navigate("#/builder", true);
-    return route();
+      location.replace(builderFor(d.id));
+    } else location.replace(BUILDER);
+    return;
   } else {
     m = h.match(/^#\/([\w-]+)(.*)$/);
     const flow = (m && flows.find((f) => f.id === m![1])) || flows[0];
@@ -211,67 +213,13 @@ function setPresent(on: boolean) {
 }
 $("#present-btn").addEventListener("click", () => setPresent(!document.body.classList.contains("present")));
 
-// ---------- keyboard
+// ---------- keyboard, glossary, dialogs, theme
 
-document.addEventListener("keydown", (e) => {
-  const t = e.target as HTMLElement;
-  const tag = t.tagName;
-  if (e.altKey || e.ctrlKey || e.metaKey || tag === "SELECT" || tag === "INPUT" || tag === "TEXTAREA" || t.isContentEditable) return;
-  if (document.querySelector("dialog[open]")) return;
-  const k = e.key;
-  if (k === " " && tag === "BUTTON") return;
-  if (k === "1" || k === "2" || k === "3") depth.set(DEPTHS[Number(k) - 1].id);
-  else if (k === "p") setPresent(!document.body.classList.contains("present"));
-  else if (k === "Escape" && document.body.classList.contains("present")) setPresent(false);
-  else if (!view?.handleKey(k)) return;
-  e.preventDefault();
-});
-
-// ---------- glossary popover + dialogs
-
-const pop = $("#popover");
-document.addEventListener("click", (e) => {
-  const term = (e.target as Element).closest<HTMLElement>(".term");
-  if (!term) {
-    if (!(e.target as Element).closest("#popover")) pop.hidden = true;
-    return;
-  }
-  const entry = lookup(term.dataset.term ?? "");
-  if (!entry) return;
-  pop.innerHTML = `<strong>${escapeHtml(entry.term)}</strong><p>${renderMarkup(entry.text)}</p>`;
-  pop.hidden = false;
-  const r = term.getBoundingClientRect();
-  const w = Math.min(340, window.innerWidth - 32);
-  pop.style.width = `${w}px`;
-  pop.style.left = `${Math.min(Math.max(16, r.left + window.scrollX), window.scrollX + window.innerWidth - w - 16)}px`;
-  pop.style.top = `${r.bottom + window.scrollY + 8}px`;
-});
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") pop.hidden = true;
-});
-
-$("#glossary-list").innerHTML = Object.entries(glossary)
-  .sort(([a], [b]) => a.localeCompare(b, "en", { sensitivity: "base" }))
-  .map(([k, v]) => `<dt>${escapeHtml(k)}</dt><dd>${renderMarkup(v)}</dd>`)
-  .join("");
-
-for (const [btn, dlg] of [
-  ["#glossary-btn", "#glossary-dlg"],
-  ["#keys-btn", "#keys-dlg"],
-] as const) {
-  const d = $<HTMLDialogElement>(dlg);
-  $(btn).addEventListener("click", () => d.showModal());
-  d.querySelector(".close")!.addEventListener("click", () => d.close());
-  d.addEventListener("click", (e) => {
-    if (e.target === d) d.close(); // click on backdrop
-  });
-}
-
-$("#theme-btn").addEventListener("click", () => {
-  const root = document.documentElement;
-  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-  root.dataset.theme = dark ? "light" : "dark";
-  store.set("theme", root.dataset.theme);
-});
+wireKeys({ present: () => document.body.classList.contains("present"), setPresent, handle: (k) => view?.handleKey(k) ?? false });
+setupPopover();
+fillGlossary($("#glossary-list"));
+wireDialog($("#glossary-btn"), $<HTMLDialogElement>("#glossary-dlg"));
+wireDialog($("#keys-btn"), $<HTMLDialogElement>("#keys-dlg"));
+wireTheme($("#theme-btn"));
 
 void route();

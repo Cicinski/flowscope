@@ -1,0 +1,117 @@
+/* Flow builder page: a full-height workspace with the editor on the left and the live player on the right. */
+
+body.studio { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+body.studio.dragging { cursor: col-resize; user-select: none; }
+
+/* ---------- top bar */
+.st-top { flex: none; position: relative; gap: 10px; }
+.st-crumb { color: var(--faint); font-size: 1.2rem; font-weight: 300; }
+.st-product { font-weight: 600; font-size: 0.98rem; }
+.st-top .top-actions { align-items: center; }
+.st-top .top-actions button { font-size: 0.9rem; }
+.st-top .top-actions button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; padding: 6px 14px; }
+.st-div { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
+
+/* ---------- workspace */
+.st-work { --split: 42%; flex: 1; min-height: 0; display: grid; grid-template-columns: var(--split) 6px minmax(0, 1fr); }
+.st-pane { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.st-pane-head { flex: none; display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.st-editor { background: var(--surface); }
+.st-preview { background: var(--bg); }
+
+.st-draft { flex: 1 1 auto; min-width: 0; max-width: 340px; }
+.st-draft select { width: 100%; font-weight: 600; font-size: 0.9rem; padding: 5px 8px; }
+.st-label { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; color: var(--muted); }
+.st-open { margin-left: auto; font-size: 0.88rem; text-decoration: none; }
+.st-open:hover { text-decoration: underline; }
+
+/* splitter */
+.st-split { background: var(--line); cursor: col-resize; position: relative; }
+.st-split::after { content: ""; position: absolute; inset: 0 -4px; }
+.st-split:hover, .st-split:focus-visible, body.dragging .st-split { background: var(--accent); }
+
+/* ---------- code editor */
+.st-code { flex: 1; min-height: 0; display: flex; position: relative; font: 0.84rem/1.6 var(--mono); }
+.st-gutter { flex: none; margin: 0; padding: 12px 10px 12px 8px; min-width: 3.4em; text-align: right; color: var(--faint); background: var(--surface-2); border-right: 1px solid var(--line); overflow: hidden; user-select: none; font: inherit; }
+.st-gutter .bad { color: var(--danger); font-weight: 700; }
+#bld-text { flex: 1; min-width: 0; margin: 0; border: 0; border-radius: 0; resize: none; padding: 12px 14px; font: inherit; background: var(--surface); color: var(--ink); tab-size: 2; white-space: pre; overflow: auto; }
+#bld-text:focus { outline: none; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent); }
+
+/* status bar + problems */
+.st-status { flex: none; display: flex; align-items: center; gap: 14px; height: 30px; padding: 0 12px; border-top: 1px solid var(--line); background: var(--surface-2); font-size: 0.78rem; color: var(--muted); }
+.st-probs { font-weight: 700; font-size: inherit; }
+.st-probs.ok { color: var(--ok); }
+button.st-probs { background: none; border: 0; padding: 2px 6px; margin-left: -6px; border-radius: 6px; color: var(--danger); }
+button.st-probs:hover { background: var(--danger-soft); }
+button.st-probs::after { content: " ▴"; font-weight: 400; }
+button.st-probs[aria-expanded="true"]::after { content: " ▾"; }
+.st-pos { margin-left: auto; font-variant-numeric: tabular-nums; }
+.st-problems { flex: none; max-height: 30%; overflow: auto; border-top: 1px solid var(--line); background: var(--surface); font-size: 0.84rem; }
+.st-problems ul { list-style: none; margin: 0; padding: 4px 0; }
+.st-problems li { display: flex; gap: 10px; align-items: baseline; padding: 4px 12px; }
+.st-problems li:hover { background: var(--surface-2); }
+.st-line { flex: none; min-width: 4.5em; font: 600 0.76rem var(--mono); color: var(--danger); background: none; border: 0; padding: 0; text-align: left; }
+button.st-line { text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- preview */
+.st-scroll { flex: 1; min-height: 0; overflow: auto; }
+.st-preview main { max-width: 1100px; margin: 0 auto; padding: 20px clamp(16px, 2.5vw, 32px) 60px; }
+.st-preview main:focus { outline: none; }
+.st-preview .intro h1 { font-size: 1.4rem; }
+.st-preview .diagram-wrap { max-height: 54vh; }
+.st-empty { margin: 12vh auto 0; max-width: 420px; text-align: center; color: var(--muted); }
+
+/* ---------- menus (details.menu) */
+.menu { position: relative; }
+.menu > summary { list-style: none; cursor: pointer; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 5px 12px; font-size: 0.9rem; white-space: nowrap; }
+.menu > summary::-webkit-details-marker { display: none; }
+.menu > summary::after { content: " ▾"; color: var(--muted); font-size: 0.8em; }
+.menu > summary:hover, .menu[open] > summary { border-color: var(--accent); }
+.menu-pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; min-width: 240px; max-width: min(380px, calc(100vw - 24px)); max-height: min(70vh, 560px); overflow: auto; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 36px rgb(0 0 0 / 18%); }
+.menu-pop [role="menuitem"] { display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 6px; padding: 7px 10px; font-size: 0.88rem; line-height: 1.35; cursor: pointer; color: var(--ink); }
+.menu-pop [role="menuitem"]:hover, .menu-pop [role="menuitem"]:focus-visible { background: var(--accent-soft); color: var(--accent); outline: none; }
+.menu-pop .danger { color: var(--danger); }
+.menu-pop .danger:hover { background: var(--danger-soft); color: var(--danger); }
+.menu-pop hr { border: 0; border-top: 1px solid var(--line); margin: 6px 4px; }
+.menu-head { margin: 4px 10px 2px; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; color: var(--muted); }
+.menu-cat { margin: 8px 10px 2px; font-size: 0.76rem; font-weight: 600; color: var(--muted); }
+
+/* ---------- dialogs */
+dialog.sheet { margin: 0 0 0 auto; height: 100vh; height: 100dvh; max-height: none; width: min(520px, 100vw); max-width: none; border-radius: 0; border-width: 0 0 0 1px; }
+dialog.sheet h3 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 22px 0 6px; }
+dialog.sheet .raw { border: 1px solid var(--line); border-radius: 8px; max-height: none; font-size: 0.78rem; }
+dialog.sheet .fields { margin-top: 10px; }
+dialog.sheet .fields th { font-weight: 400; }
+.st-share-row { display: flex; gap: 8px; }
+.st-share-row input { flex: 1; min-width: 0; font: 0.8rem var(--mono); padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--ink); }
+.st-share-row button { border-radius: 8px; padding: 6px 16px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 600; white-space: nowrap; }
+
+/* ---------- presentation mode */
+.st-exit { display: none; }
+body.studio.present .st-top, body.studio.present .st-editor, body.studio.present .st-split, body.studio.present .st-preview .st-pane-head { display: none; }
+body.studio.present .st-work { grid-template-columns: minmax(0, 1fr); }
+body.studio.present .st-preview main { max-width: 1500px; font-size: 1.12rem; padding-top: 28px; }
+body.studio.present .st-preview .diagram-wrap { max-height: 70vh; }
+body.studio.present .st-exit { display: block; position: fixed; top: 12px; right: 16px; z-index: 10; font-size: 0.82rem; padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--muted); opacity: 0.55; }
+body.studio.present .st-exit:hover, body.studio.present .st-exit:focus-visible { opacity: 1; color: var(--ink); }
+
+/* ---------- narrower screens: stack the panes and let the page scroll */
+@media (max-width: 1000px) {
+  .st-top .st-wide { display: none; }
+}
+@media (max-width: 860px) {
+  body.studio { height: auto; overflow: visible; }
+  .st-top { position: sticky; }
+  .st-work { display: block; }
+  .st-split { display: none; }
+  .st-code { height: 55vh; }
+  .st-scroll { overflow: visible; }
+  .st-preview main { padding: 16px 16px 60px; }
+  .st-product, .st-crumb { display: none; }
+  .st-top .top-actions { gap: 4px; }
+  .st-div { display: none; }
+}
+@media (max-width: 480px) {
+  #syntax-btn { display: none; }
+  .st-open { font-size: 0.8rem; }
+}
