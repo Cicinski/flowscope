@@ -75,6 +75,11 @@ button { cursor: pointer; }
 .brand { font-weight: 800; font-size: 1.15rem; color: var(--ink); text-decoration: none; letter-spacing: -0.01em; display: flex; align-items: center; gap: 6px; }
 .brand b { color: var(--accent); font-weight: inherit; }
 .logo { color: var(--accent); font-size: 1.3rem; }
+/* section tabs: Flows · Compare · Flow builder */
+.sections { display: flex; gap: 2px; margin-left: 8px; padding: 3px; background: var(--surface-2); border-radius: 10px; }
+.sections a { padding: 5px 14px; border-radius: 8px; font-size: 0.9rem; font-weight: 500; color: var(--muted); text-decoration: none; white-space: nowrap; }
+.sections a:hover { color: var(--ink); }
+.sections a[aria-current="page"] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / 12%); }
 .flow-select { display: none; flex: 1; min-width: 0; }
 .flow-select select { width: 100%; }
 .top-actions { margin-left: auto; display: flex; gap: 6px; }
@@ -266,6 +271,13 @@ kbd { font-family: var(--mono); font-size: 0.82rem; border: 1px solid var(--line
   .counter { margin-left: 0; width: 100%; }
   .diagram-wrap { max-height: 52vh; }
 }
+/* The viewer's flow picker (shown below 900px) also lists Compare and the builder, so it replaces the tabs there. */
+@media (max-width: 900px) {
+  body:not(.studio) .top .sections { display: none; }
+}
+@media (max-width: 700px) {
+  .top .sections { display: none; }
+}
 @media (max-width: 480px) {
   .top-actions #keys-btn, .top-actions .by { display: none; }
   .controls button[data-act="first"] { display: none; }
@@ -311,5 +323,5 @@ body.present .banner, body.present .where { display: none; }
 body.present .diagram-wrap { max-height: 70vh; }
 body.present .top-actions > :not(#present-btn):not(#theme-btn) { display: none; }
 body.present #present-btn { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-body.present .flow-select { display: none; }
+body.present .flow-select, body.present .sections { display: none; }
 @media (max-width: 480px) { #present-btn { display: none; } }

@@ -9,6 +9,9 @@
 - `Tab` indents in the editor; `Esc` then `Tab` moves focus out, so the editor is not a keyboard trap.
 - Old `#/builder/<draft>` links forward to the new page.
 
+### Navigation
+- Section tabs in the top bar on both pages: **Flows · Compare · Flow builder**. The *Tools* entries are gone from the flow sidebar, which now lists only flows. Below 900px the flow picker still offers Compare and the builder.
+
 ## 1.0.0 (2026-12-02)
 
 First complete release.

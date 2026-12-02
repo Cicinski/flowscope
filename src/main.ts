@@ -56,18 +56,23 @@ function currentNavKey(): string {
   return h.match(/^#\/([\w-]+)/)?.[1] ?? flows[0].id;
 }
 
+/** The last flow the reader looked at, so the "Flows" tab goes back to it from Compare. */
+let lastFlowHash = "#/";
+
 function renderNav() {
   const cur = currentNavKey();
+  // Top-bar sections: Flows, Compare, Flow builder (the builder is a separate page).
+  const section = cur === "compare" ? "compare" : "flows";
+  if (section === "flows") lastFlowHash = location.hash.replace(/\/\d+(\?.*)?$/, "") || "#/";
+  for (const a of document.querySelectorAll<HTMLAnchorElement>(".sections a")) {
+    if (a.dataset.nav === "flows") a.href = lastFlowHash;
+    if (a.dataset.nav === section) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  }
   const link = (href: string, key: string, text: string, tag = "") =>
     `<li><a href="${href}" ${key === cur ? 'aria-current="page"' : ""}><span>${escapeHtml(text)}</span>${tag}</a></li>`;
   const mine = drafts.all();
   $("#flow-nav").innerHTML =
-    `<section><h2>Tools</h2><ul>${link("#/compare", "compare", "Compare two flows", `<span class="lvl">${comparisons.length} sets</span>`)}${link(
-      BUILDER,
-      "builder",
-      "Flow builder (for architects)",
-      `<span class="lvl">editor ↗</span>`,
-    )}</ul></section>` +
     categoryOrder
       .map((cat) => {
         const live = flows.filter((f) => f.category === cat);
