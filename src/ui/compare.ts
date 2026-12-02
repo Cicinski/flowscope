@@ -31,27 +31,9 @@ export function renderCompare(main: HTMLElement, flows: Flow[], aId: string, bId
   const found = findComparison(a.id, b.id);
   const align = found ? found.cmp.align.map(([x, y]) => (found.swapped ? [y, x] : [x, y]) as [string, string]) : [];
 
-  main.innerHTML = `
-    <section class="intro">
-      <p class="eyebrow">Compare</p>
-      <h1>Two flows side by side</h1>
-      <p class="summary">Pick two flows, or one of the prepared comparisons. In a prepared comparison, steps that do the same job are linked: move one side and the other follows.</p>
-      <div class="cmp-presets" role="list">${comparisons
-        .map(
-          (c) =>
-            `<a role="listitem" class="chip ${found?.cmp.id === c.id ? "on" : ""}" href="#/compare/${c.a}/${c.b}" ${found?.cmp.id === c.id ? 'aria-current="page"' : ""}>${escapeHtml(c.title)}</a>`,
-        )
-        .join("")}</div>
-      <div class="cmp-pick">
-        <label><span class="sr">Left flow</span><select id="cmp-a">${flowOptions(flows, a.id)}</select></label>
-        <button type="button" id="cmp-swap" aria-label="Swap sides">⇄</button>
-        <label><span class="sr">Right flow</span><select id="cmp-b">${flowOptions(flows, b.id)}</select></label>
-      </div>
-    </section>
-    ${
-      found
-        ? `<section class="cmp-diff">
-      <p>${renderMarkup(found.cmp.intro)}</p>
+  const diff = found
+    ? `<section class="cmp-diff" aria-labelledby="cmp-diff-title">
+      <h2 id="cmp-diff-title">Key differences</h2>
       <div class="table-scroll"><table class="fields cmp-table"><thead><tr><th scope="col">Aspect</th><th scope="col">${escapeHtml(a.title)}</th><th scope="col">${escapeHtml(b.title)}</th></tr></thead><tbody>${found.cmp.rows
         .map(([k, x, y]) => {
           const [l, r] = found.swapped ? [y, x] : [x, y];
@@ -59,17 +41,43 @@ export function renderCompare(main: HTMLElement, flows: Flow[], aId: string, bId
         })
         .join("")}</tbody></table></div>
     </section>`
-        : ""
-    }
-    ${
-      align.length
-        ? `<label class="cmp-link"><input type="checkbox" id="cmp-link" checked> Move both sides together (matching steps are linked)</label>`
-        : `<p class="cmp-link muted">These two flows have no prepared step matching, so each side moves on its own.</p>`
-    }
+    : "";
+
+  main.innerHTML = `
+    <section class="cmp-head">
+      <div class="cmp-headline">
+        <h1>Compare flows</h1>
+        <div class="cmp-pick">
+          <label><span class="sr">Left flow</span><select id="cmp-a">${flowOptions(flows, a.id)}</select></label>
+          <button type="button" id="cmp-swap" aria-label="Swap sides" title="Swap sides">⇄</button>
+          <label><span class="sr">Right flow</span><select id="cmp-b">${flowOptions(flows, b.id)}</select></label>
+        </div>
+      </div>
+      <nav class="cmp-presets" aria-label="Prepared comparisons"><span class="cmp-presets-label">Prepared:</span>${comparisons
+        .map(
+          (c) =>
+            `<a class="chip ${found?.cmp.id === c.id ? "on" : ""}" href="#/compare/${c.a}/${c.b}" ${found?.cmp.id === c.id ? 'aria-current="page"' : ""}>${escapeHtml(c.title)}</a>`,
+        )
+        .join("")}</nav>
+    </section>
+    <div class="cmp-bar">
+      ${found ? `<p class="cmp-intro">${renderMarkup(found.cmp.intro)}${found.cmp.rows.length ? ` <a href="#cmp-diff-title" class="cmp-jump">Key differences ↓</a>` : ""}</p>` : `<p class="cmp-intro muted">Pick two flows, or one of the prepared comparisons above. In a prepared comparison, steps that do the same job are linked.</p>`}
+      ${
+        align.length
+          ? `<label class="cmp-link"><input type="checkbox" id="cmp-link" checked> Move both sides together</label>`
+          : `<p class="cmp-link muted">No step matching for this pair: each side moves on its own.</p>`
+      }
+    </div>
     <div class="cmp-cols">
       <div class="cmp-col" id="cmp-col-a" role="region" aria-label="Left: ${escapeHtml(a.title)}"></div>
       <div class="cmp-col" id="cmp-col-b" role="region" aria-label="Right: ${escapeHtml(b.title)}"></div>
-    </div>`;
+    </div>
+    ${diff}`;
+
+  main.querySelector(".cmp-jump")?.addEventListener("click", (e) => {
+    e.preventDefault(); // the hash is the router's: scroll instead of navigating
+    main.querySelector("#cmp-diff-title")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
 
   let syncing = false;
   const linked = () => main.querySelector<HTMLInputElement>("#cmp-link")?.checked ?? false;

@@ -204,6 +204,8 @@ async function route() {
     } else return;
   }
   view = next;
+  // Compare needs the full width: it has its own flow pickers, so the flow sidebar is hidden there.
+  document.body.classList.toggle("wide", view.key.startsWith("compare:"));
   renderNav();
   window.scrollTo({ top: 0 });
 }

@@ -9,6 +9,11 @@
 - `Tab` indents in the editor; `Esc` then `Tab` moves focus out, so the editor is not a keyboard trap.
 - Old `#/builder/<draft>` links forward to the new page.
 
+### Compare view layout
+- Uses the full screen width: the flow sidebar is hidden on Compare (it has its own pickers) and the content is no longer capped at 1180px.
+- Diagrams scale to fit their column instead of being clipped (they never scale up; phones still scroll sideways).
+- A compact header (title, pickers, prepared comparisons) puts both players above the fold on a 1080p screen; the table of differences moved below the players, with a *Key differences* link to it.
+
 ### Navigation
 - Section tabs in the top bar on both pages: **Flows · Compare · Flow builder**. The *Tools* entries are gone from the flow sidebar, which now lists only flows. Below 900px the flow picker still offers Compare and the builder.
 
