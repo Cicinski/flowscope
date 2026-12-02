@@ -2,9 +2,19 @@ import type { Flow } from "../model";
 import { sessionLogin } from "./session-login";
 import { oidcCodePkce } from "./oidc-code-pkce";
 import { samlSpInitiated } from "./saml-sp-initiated";
+import { samlIdpInitiated } from "./saml-idp-initiated";
+import { samlSlo } from "./saml-slo";
 import { clientCredentials } from "./client-credentials";
 import { refreshRotation } from "./refresh-rotation";
 import { deviceCode } from "./device-code";
+import { oidcLogout } from "./oidc-logout";
+import { fapi2ParDpop } from "./fapi2-par-dpop";
+import { tokenExchange } from "./token-exchange";
+import { ciba } from "./ciba";
+import { stepUp } from "./step-up";
+import { passkeys } from "./passkeys";
+import { kerberos } from "./kerberos";
+import { ldapBind } from "./ldap-bind";
 import { apiAuthorization } from "./api-authorization";
 import { scimLifecycle } from "./scim-lifecycle";
 
@@ -15,21 +25,28 @@ export const flows: Flow[] = [
   clientCredentials,
   refreshRotation,
   deviceCode,
+  oidcLogout,
   samlSpInitiated,
+  samlIdpInitiated,
+  samlSlo,
+  fapi2ParDpop,
+  tokenExchange,
+  ciba,
+  stepUp,
+  passkeys,
+  ldapBind,
+  kerberos,
   apiAuthorization,
   scimLifecycle,
 ];
 
-export const categoryOrder = ["Basics", "OAuth 2.0 & OpenID Connect", "SAML 2.0", "Authorization", "Identity lifecycle"];
-
-/** Shown greyed out in the sidebar so learners see where the tool is going. */
-export const comingSoon: { title: string; category: string }[] = [
-  { title: "SAML IdP-initiated SSO and single logout", category: "SAML 2.0" },
-  { title: "OIDC logout (RP-initiated, back-channel)", category: "OAuth 2.0 & OpenID Connect" },
-  { title: "FAPI 2.0: PAR + DPoP", category: "Advanced" },
-  { title: "Token exchange for delegation (RFC 8693)", category: "Advanced" },
-  { title: "CIBA: approve on your phone", category: "Advanced" },
-  { title: "Step-up authentication (RFC 9470)", category: "Advanced" },
-  { title: "Passkeys / WebAuthn", category: "Advanced" },
-  { title: "Kerberos and LDAP bind", category: "Advanced" },
+export const categoryOrder = [
+  "Basics",
+  "OAuth 2.0 & OpenID Connect",
+  "SAML 2.0",
+  "Advanced OAuth",
+  "Passwordless",
+  "Enterprise directory",
+  "Authorization",
+  "Identity lifecycle",
 ];

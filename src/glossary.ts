@@ -6,6 +6,13 @@ export const glossary: Record<string, string> = {
   CAEP: "Continuous Access Evaluation Profile (part of OpenID Shared Signals): lets an identity provider tell apps in real time that a session must end or a user's risk changed.",
   CSRF: "Cross-site request forgery: a malicious site makes the victim's browser send a request to another site, where the browser automatically attaches the victim's cookies.",
   DPoP: "Demonstrating Proof of Possession (RFC 9449): the access token is bound to a key held by the client, which signs a fresh proof for each request. A stolen token alone is useless.",
+  "back-channel logout":
+    "Logout messages sent server to server (the IdP calls each app directly) instead of through the browser, so they still arrive if the user closed the tab.",
+  CIBA: "Client-Initiated Backchannel Authentication: an app asks the identity provider to authenticate a user on a different device (usually their phone), then collects the result. No browser redirect.",
+  KDC: "Key Distribution Center: the Kerberos server (in Active Directory, every domain controller) that checks passwords and issues tickets.",
+  SPN: "Service Principal Name: the Kerberos name of a service (e.g. `cifs/fs01.corp.example.com`), registered on the account that runs it. Its tickets are encrypted with that account's key.",
+  TGT: "Ticket-granting ticket: the Kerberos ticket you get at logon. It proves you authenticated and is used to request tickets for individual services, without your password.",
+  "single logout": "Ending a user's sessions in every application that shared the same identity provider login, not just in the one where they clicked \"log out\".",
   "identity provider":
     "IdP: the system that authenticates users and tells other applications who they are (Entra ID, Okta, Keycloak, Google). In OAuth it is called the authorization server.",
   JML: "Joiner, mover, leaver: the lifecycle processes that create, change and remove a person's access as they join, change role and leave.",

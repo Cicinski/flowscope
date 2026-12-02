@@ -3,14 +3,23 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="flowscope: see what really happens in the backend during OAuth, OpenID Connect, SAML, session and SCIM flows, step by step. For people new to identity." />
+    <meta name="description" content="flowscope: see what really happens in the backend during OAuth, OpenID Connect, SAML, FAPI, passkey, Kerberos, LDAP and SCIM flows, step by step. Compare flows side by side, or build your own for demos." />
+    <meta name="theme-color" content="#5b34c4" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="flowscope: identity flows, step by step" />
+    <meta property="og:description" content="Watch what really happens in the backend during OAuth, OIDC, SAML, FAPI 2.0, passkeys, Kerberos and more. Break each flow and see the attack." />
+    <meta property="og:url" content="https://flowscope.cicinski.dev/" />
+    <meta property="og:image" content="https://flowscope.cicinski.dev/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <title>flowscope</title>
     <link rel="canonical" href="https://flowscope.cicinski.dev/" />
     <script src="./theme.js"></script>
   </head>
   <body>
-    <a class="skip" href="#panel">Skip to step explanation</a>
+    <a class="skip" href="#main">Skip to content</a>
     <header class="top">
       <a class="brand" href="#/" aria-label="flowscope home"><span class="logo" aria-hidden="true">⟿</span><span>flow<b>scope</b></span></a>
       <label class="flow-select">
@@ -18,6 +27,7 @@
         <select id="flow-select"></select>
       </label>
       <nav class="top-actions">
+        <button type="button" id="present-btn" aria-pressed="false" title="Presentation mode (p)">Present</button>
         <button type="button" id="glossary-btn">Glossary</button>
         <button type="button" id="keys-btn" aria-label="Keyboard shortcuts">⌨</button>
         <button type="button" id="theme-btn" aria-label="Switch light or dark theme">◐</button>
@@ -26,7 +36,7 @@
     </header>
     <div class="layout">
       <aside class="sidebar" aria-label="Flows"><nav id="flow-nav"></nav></aside>
-      <main id="main"></main>
+      <main id="main" tabindex="-1"></main>
     </div>
 
     <dialog id="glossary-dlg" aria-labelledby="glossary-title">
@@ -43,6 +53,7 @@
         <dt><kbd>Home</kbd> / <kbd>End</kbd></dt><dd>First / last step</dd>
         <dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>Explanation level: new / engineer / security</dd>
         <dt><kbd>b</kbd></dt><dd>Cycle through "break it" scenarios</dd>
+        <dt><kbd>p</kbd></dt><dd>Presentation mode on / off (<kbd>Esc</kbd> leaves it)</dd>
       </dl>
     </dialog>
     <div id="popover" role="tooltip" hidden></div>

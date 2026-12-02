@@ -9,13 +9,17 @@ flowscope is an interactive web tool for people new to identity and access manag
 Pick a flow, press **Next**, and watch it play out on a sequence diagram:
 
 - **Who talks to whom**: every arrow is a real request, response, browser redirect or internal check.
-- **What is actually sent**: the real HTTP messages, URLs split into parameters, JWTs decoded claim by claim, SAML XML, SCIM JSON, with every field explained.
-- **What each side checks**: the list of validations the receiving backend must do before it continues (signature, `aud`, `state`, PKCE, `InResponseTo`, object ownership…).
+- **What is actually sent**: the real HTTP messages, URLs split into parameters, JWTs decoded claim by claim, SAML XML, SCIM JSON, WebAuthn client data, Kerberos messages, with every field explained.
+- **What each side checks**: the list of validations the receiving backend must do before it continues (signature, `aud`, `state`, PKCE, `InResponseTo`, DPoP key binding, WebAuthn challenge and origin…).
 - **Three levels of explanation** per step: *New to this* (plain language), *Engineer* (exact parameters and spec rules), *Security* (the attack this step prevents).
-- **Break it**: switch off one protection and see the attack it was stopping (login CSRF, code interception, XML signature wrapping, `alg: none`, BOLA/IDOR, session fixation, device-code phishing, and more).
+- **Break it**: switch off one protection and see the attack it was stopping.
+- **Compare**: two flows side by side, with linked steps and a table of differences.
+- **Flow builder**: architects describe their own flow in a few lines of text and present it with the same player.
 - **Glossary**: dotted terms open a plain-language definition.
 
 ## Flows
+
+18 flows, 185 steps, 29 break-it scenarios.
 
 | Category | Flow | Break-it scenarios |
 |---|---|---|
@@ -24,11 +28,61 @@ Pick a flow, press **Next**, and watch it play out on a sequence diagram:
 | OAuth 2.0 & OIDC | Service-to-service access (client credentials, `private_key_jwt`) | API skips the audience check |
 | OAuth 2.0 & OIDC | Refresh tokens with rotation and reuse detection | rotation turned off |
 | OAuth 2.0 & OIDC | Device authorization grant (TV / CLI) | device-code phishing |
+| OAuth 2.0 & OIDC | Logout: RP-initiated + back-channel | open `post_logout_redirect_uri`; any JWT accepted as a logout token |
 | SAML 2.0 | SP-initiated SSO (Redirect + POST bindings) | skip signature validation; XML signature wrapping |
+| SAML 2.0 | IdP-initiated SSO (unsolicited response) | no replay cache; open `RelayState` redirect |
+| SAML 2.0 | Single logout (front-channel) | an app keeps its session; unsigned logout requests |
+| Advanced OAuth | FAPI 2.0: PAR + DPoP | API ignores the key binding; replayable proofs |
+| Advanced OAuth | Token exchange for delegation (RFC 8693) | unrestricted exchange policy |
+| Advanced OAuth | CIBA: approve on your phone | no binding message (push approval fatigue) |
+| Advanced OAuth | Step-up authentication (RFC 9470) | step-up enforced only in the UI |
+| Passwordless | Passkeys: register and sign in (WebAuthn) | a phishing site tries (and fails); no challenge check |
+| Enterprise directory | LDAP login: search, then bind | empty password (unauthenticated bind); plain LDAP |
+| Enterprise directory | Kerberos: domain logon and file share | Kerberoasting; AS-REP roasting |
 | Authorization | What an API checks before it answers (JWT validation, scopes, policy engine) | accept `alg: none`; skip the per-object check (BOLA) |
 | Identity lifecycle | Joiner and leaver with SCIM | account disabled but sessions survive |
 
-Coming next: SAML IdP-initiated SSO and logout, OIDC logout, FAPI 2.0 (PAR + DPoP), token exchange, CIBA, step-up, passkeys, Kerberos.
+## Compare two flows
+
+`#/compare/<flow-a>/<flow-b>` shows any two flows side by side. Six prepared comparisons also have a table of differences, and their matching steps are linked, so moving one side moves the other:
+SAML vs OIDC, OIDC vs FAPI 2.0, SAML single logout vs OIDC back-channel logout, device code vs CIBA, client credentials vs token exchange, LDAP vs Kerberos.
+
+## Flow builder (for architects)
+
+`#/builder` lets you describe your own architecture and get the full player for a demo: explanation levels, checks, decoded artefacts and break-it scenarios. The format is line-based and close to Mermaid:
+
+```text
+title: Partner login through our API gateway
+actor browser: Browser [browser]
+actor portal: Partner portal [app] Relying Party
+actor gw: API gateway [service] Policy enforcement
+
+step open: browser -> portal: GET /dashboard
+  new: The partner's employee opens our portal.
+  check: session cookie present
+
+step api: portal -> gw: GET /orders (access token)
+  check: tenant in token matches the orders requested
+  artefact jwt: Access token
+    | eyJhbGciOi…
+    field aud: Our API.
+
+break any-tenant: Gateway skips the tenant check
+  change: The gateway validates the token but not which partner it belongs to.
+  remove api: tenant in token matches the orders requested
+  actor attacker: Other partner [attacker] Valid user, wrong tenant
+  outcome: Any partner can read every other partner's orders.
+  fix: Enforce the tenant match at the gateway and again in the API.
+  after api:
+    step atk: attacker -> gw: GET /orders?partner=competitor
+```
+
+Arrows: `->` request, `-->` response, `~>` redirect via the browser, `=>` human action. An arrow from an actor to itself is an internal check. The full syntax reference is in the builder, and any built-in flow can be copied into it as a starting point.
+
+- **Privacy:** drafts are stored only in your browser (`localStorage`). Nothing is uploaded.
+- **Share:** *Copy share link* puts the whole flow, compressed, in the URL fragment (`#/s/…`), which browsers never send to a server. Shared flows are labelled as written by the sender.
+- **Export / import:** a `.flow` text file, or a flow as JSON.
+- **Present:** press <kbd>p</kbd> (or *Present*) for a full-width view with larger text and no navigation. <kbd>Esc</kbd> leaves it.
 
 ## Run it
 
@@ -41,7 +95,7 @@ npm run build      # static site in dist/
 
 The build is a static site with no backend, no tracking and no network access (its Content Security Policy sets `connect-src 'none'`). It works from any sub-path, so it can be hosted on the portfolio site or opened offline.
 
-Keyboard: <kbd>→</kbd>/<kbd>←</kbd> step, <kbd>Space</kbd> play, <kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> explanation level, <kbd>b</kbd> cycle break-it scenarios. Every step has a shareable URL, e.g. `#/oidc-code-pkce/8?break=no-pkce`.
+Keyboard: <kbd>→</kbd>/<kbd>←</kbd> step, <kbd>Space</kbd> play, <kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> explanation level, <kbd>b</kbd> cycle break-it scenarios, <kbd>p</kbd> presentation mode. Every step has a shareable URL, e.g. `#/oidc-code-pkce/8?break=no-pkce`.
 
 ## Deploy (Cloudflare Pages)
 
@@ -74,8 +128,9 @@ The tests check every flow automatically:
 - every step has a beginner and an engineer explanation;
 - every glossary link resolves;
 - every sample JWT decodes and **every claim is explained**; every URL parameter is explained;
-- break-it scenarios only remove checks that exist;
-- the artefacts are real, not just plausible: the PKCE challenge is the SHA-256 of the verifier, the `SAMLRequest` inflates to the AuthnRequest shown, the ID token's `nonce` and `aud` match the authorization request, the SAML response's `InResponseTo` and signature reference match.
+- break-it scenarios only remove checks that exist (the same structural rules the flow builder shows live, in [src/lib/validate.ts](src/lib/validate.ts));
+- every flow survives a round trip through the flow builder's text format;
+- the artefacts are real, not just plausible: the PKCE challenge is the SHA-256 of the verifier, the `SAMLRequest` inflates to the AuthnRequest shown, the ID token's `nonce` and `aud` match the authorization request, the SAML response's `InResponseTo` and signature reference match, the SAML logout request inflates correctly, the DPoP key thumbprint and `ath` hash are correct, the WebAuthn `rpIdHash` is SHA-256 of the RP ID and each `clientDataJSON` answers its challenge.
 
 Sample tokens carry a placeholder signature and the UI says so; they are for reading, not for use.
 

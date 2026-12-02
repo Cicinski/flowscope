@@ -26,6 +26,8 @@ export interface DiagramModel {
   actors: Actor[];
   steps: Step[];
   current: number;
+  /** Prefix for SVG ids, so several diagrams can share one page (compare view). */
+  idPrefix?: string;
 }
 
 function actorX(actors: Actor[], id: string): number {
@@ -38,7 +40,7 @@ function truncate(s: string, max: number): string {
 }
 
 /** Renders the whole sequence diagram as an SVG string. Each step row is clickable (data-step). */
-export function renderDiagram({ actors, steps, current }: DiagramModel): string {
+export function renderDiagram({ actors, steps, current, idPrefix = "d" }: DiagramModel): string {
   const width = PAD_X * 2 + (actors.length - 1) * COL;
   const height = HEAD_H + PAD_TOP + steps.length * ROW + 20;
   const out: string[] = [];
@@ -49,9 +51,9 @@ export function renderDiagram({ actors, steps, current }: DiagramModel): string 
   out.push(
     `<svg class="diagram body" viewBox="0 ${HEAD_H} ${width} ${height - HEAD_H}" width="${width}" height="${height - HEAD_H}" role="group" aria-label="Sequence diagram, step ${current + 1} of ${steps.length}">`,
     `<defs>
-      <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
-      <marker id="ah-cur" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah-cur"/></marker>
-      <marker id="ah-atk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah-atk"/></marker>
+      <marker id="${idPrefix}-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+      <marker id="${idPrefix}-ah-cur" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah-cur"/></marker>
+      <marker id="${idPrefix}-ah-atk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah-atk"/></marker>
     </defs>`,
   );
 
@@ -94,14 +96,14 @@ export function renderDiagram({ actors, steps, current }: DiagramModel): string 
     const x2 = actorX(actors, s.to);
     if (s.from === s.to) {
       const d = `M${x1} ${y - 8} h${SELF_W} v16 h-${SELF_W - 2}`;
-      out.push(`<path class="arrow" d="${d}" marker-end="url(#${marker})"${pl}/>`);
+      out.push(`<path class="arrow" d="${d}" marker-end="url(#${idPrefix}-${marker})"${pl}/>`);
       out.push(`<text class="label self" x="${x1 + SELF_W + 6}" y="${y + 4}">${escapeHtml(truncate(s.label, Math.floor((width - x1 - SELF_W - 10) / CHAR_W)))}</text>`);
     } else {
       const dir = x2 > x1 ? 1 : -1;
       const xa = x1 + dir * 4;
       const xb = x2 - dir * 4;
       const dash = s.kind === "response" ? " dashed" : s.kind === "redirect" ? " redirect" : "";
-      out.push(`<path class="arrow${dash}" d="M${xa} ${y} L${xb} ${y}" marker-end="url(#${marker})"${pl}/>`);
+      out.push(`<path class="arrow${dash}" d="M${xa} ${y} L${xb} ${y}" marker-end="url(#${idPrefix}-${marker})"${pl}/>`);
       // Labels may run past the arrow (the halo keeps them legible over lifelines) but must stay inside the SVG.
       const text = truncate(s.label, Math.floor((width - 40) / CHAR_W));
       const half = (text.length * CHAR_W) / 2;

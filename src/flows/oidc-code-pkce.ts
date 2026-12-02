@@ -93,7 +93,6 @@ export const oidcCodePkce: Flow = {
         security:
           "These values are what stop an attacker from injecting their own authorization response into the victim's browser (login CSRF) or redeeming a stolen code. They must be unpredictable and single-use.",
       },
-      checks: [],
       artefacts: [
         {
           kind: "json",

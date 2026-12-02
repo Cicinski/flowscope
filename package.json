@@ -1,7 +1,7 @@
 {
   "name": "flowscope",
-  "version": "0.1.0",
-  "description": "Interactive, step-by-step visualiser of identity flows (OAuth, OIDC, SAML, sessions, SCIM) for juniors",
+  "version": "1.0.0",
+  "description": "Interactive, step-by-step visualiser of identity flows (OAuth, OIDC, SAML, FAPI 2.0, passkeys, Kerberos, LDAP, SCIM), with a compare view and a flow builder for architects",
   "license": "GPL-3.0-or-later",
   "private": true,
   "type": "module",
