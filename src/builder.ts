@@ -3,6 +3,7 @@ import "./builder.css";
 import { categoryOrder, flows } from "./flows";
 import { parseFlow, serializeFlow, TEMPLATE } from "./lib/dsl";
 import { escapeHtml } from "./lib/markup";
+import { toPostman } from "./lib/postman";
 import { encodeShare } from "./lib/share";
 import { drafts, store } from "./lib/store";
 import { validateFlow } from "./lib/validate";
@@ -232,7 +233,8 @@ document.querySelector(".st-editor .menu-pop:not(#new-menu)")!.addEventListener(
   if (b === "export") {
     flush();
     download(`${parseFlow(ta.value).flow.id || "flow"}.flow`, ta.value);
-  } else if (b === "duplicate") newDraft(ta.value);
+  } else if (b === "postman") exportPostman();
+  else if (b === "duplicate") newDraft(ta.value);
   else if (b === "delete") {
     if (!confirm(`Delete the draft "${draftTitle(ta.value)}"? This cannot be undone (export it first if you want to keep it).`)) return;
     window.clearTimeout(saveTimer);
@@ -245,6 +247,40 @@ document.querySelector(".st-editor .menu-pop:not(#new-menu)")!.addEventListener(
 });
 
 $("#open-full").addEventListener("click", flush);
+
+// ---------- Postman export
+
+const postmanDlg = $<HTMLDialogElement>("#postman-dlg");
+wireDialog(null, postmanDlg);
+
+function exportPostman() {
+  flush();
+  const flow = previewable(parseFlow(ta.value).flow);
+  const { collection, requests, skipped } = toPostman(flow);
+  const file = `${flow.id || "flow"}.postman_collection.json`;
+  const list = (items: string[]) => `<ul>${items.map((x) => `<li>${x}</li>`).join("")}</ul>`;
+  const skippedHtml = skipped.length
+    ? `<h3>Left out (not HTTP)</h3>${list(skipped.map((s) => `<code>${escapeHtml(s.label)}</code>`))}`
+    : "";
+  if (!requests) {
+    $("#postman-body").innerHTML = `<p><strong>Nothing to export.</strong> A step becomes a Postman request when it is a <code>-&gt;</code> request whose arrow label starts with an HTTP method (<code>GET /orders</code>), or that has an <code>http</code> artefact with a request line.</p>${skippedHtml}`;
+    postmanDlg.showModal();
+    return;
+  }
+  download(file, JSON.stringify(collection, null, 2), "application/json");
+  const folders = collection.item.filter((x) => !("request" in x)).length;
+  $("#postman-body").innerHTML = `
+    <p class="st-done">✓ Downloaded <code>${escapeHtml(file)}</code>: <strong>${requests} request${requests === 1 ? "" : "s"}</strong>${folders ? ` in ${folders} folders (the flow, plus one per break-it scenario)` : ""}.</p>
+    <p>In Postman: <strong>Import</strong>, then drop the file in. Each request carries the step's explanation and what the receiver must check; the expected status code is a test, and the example response is saved with it.</p>
+    <h3>Point it at your environment</h3>
+    <p>Change these collection variables (Collection → Variables). The values are the flow's examples:</p>
+    <div class="table-scroll"><table class="fields"><tbody>${collection.variable
+      .map((v) => `<tr><th><code>${escapeHtml(v.key)}</code></th><td><code>${escapeHtml(v.value)}</code><div class="why">${escapeHtml(v.description ?? "")}</div></td></tr>`)
+      .join("")}</tbody></table></div>
+    <p class="muted">Codes, tokens and credentials in the requests are the flow's example values: replace them with your own test values. Run break-it folders only against a test environment you own.</p>
+    ${skippedHtml}`;
+  postmanDlg.showModal();
+}
 
 // ---------- share
 

@@ -43,6 +43,7 @@
             <div class="menu-pop" role="menu">
               <label role="menuitem" tabindex="0" class="menu-file">Import a file…<input type="file" id="bld-import" accept=".flow,.txt,.json,text/plain,application/json" class="sr"></label>
               <button type="button" role="menuitem" data-b="export">Export as .flow file</button>
+              <button type="button" role="menuitem" data-b="postman">Export as Postman collection</button>
               <button type="button" role="menuitem" data-b="duplicate">Duplicate this draft</button>
               <hr>
               <button type="button" role="menuitem" data-b="delete" class="danger">Delete this draft…</button>
@@ -116,6 +117,15 @@ actor idp: Partner IdP [idp] Their Entra ID</pre>
   after &lt;step id | @start&gt;:
     step …   (attack steps)</pre>
       <p class="muted">Everything after the first <code>break</code> belongs to break scenarios.</p>
+      <h3>Postman export</h3>
+      <p class="muted"><em>File → Export as Postman collection</em> turns every <code>-&gt;</code> request into a Postman request when its arrow label starts with an HTTP method (<code>GET /orders</code>) or it has an <code>http</code> artefact. For full fidelity, write the whole request in an artefact (headers, a blank line, then the body); the <code>Host</code> header becomes the actor's <code>{{&lt;actor&gt;_base_url}}</code> variable. The status line of the answering response's <code>http</code> artefact (<code>HTTP/1.1 302 Found</code>) becomes a test.</p>
+      <pre class="raw">step token: app -> idp: POST /token
+  artefact http: Request
+    | POST /token HTTP/1.1
+    | Host: idp.example.com
+    | Content-Type: application/x-www-form-urlencoded
+    |
+    | grant_type=client_credentials&amp;scope=orders.read</pre>
       <h3>Text</h3>
       <p class="muted"><code>`code`</code>, <code>**bold**</code>, <code>*italic*</code> and <code>[[glossary term]]</code>. A <code>jwt</code> artefact is decoded and every claim shown; a <code>url</code> artefact is split into parameters.</p>
     </dialog>
@@ -129,6 +139,12 @@ actor idp: Partner IdP [idp] Their Entra ID</pre>
         <button type="button" id="share-copy" class="primary">Copy</button>
       </div>
       <p id="share-note" class="muted"></p>
+    </dialog>
+
+    <dialog id="postman-dlg" aria-labelledby="postman-title">
+      <button type="button" class="close" aria-label="Close">✕</button>
+      <h2 id="postman-title">Postman collection</h2>
+      <div id="postman-body"></div>
     </dialog>
 
     <dialog id="glossary-dlg" aria-labelledby="glossary-title">

@@ -80,6 +80,9 @@ dialog.sheet h3 { font-size: 0.78rem; text-transform: uppercase; letter-spacing:
 dialog.sheet .raw { border: 1px solid var(--line); border-radius: 8px; max-height: none; font-size: 0.78rem; }
 dialog.sheet .fields { margin-top: 10px; }
 dialog.sheet .fields th { font-weight: 400; }
+#postman-dlg h3 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 18px 0 6px; }
+#postman-dlg ul { margin: 4px 0; padding-left: 20px; }
+.st-done { padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--ok) 12%, var(--surface)); }
 .st-share-row { display: flex; gap: 8px; }
 .st-share-row input { flex: 1; min-width: 0; font: 0.8rem var(--mono); padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--ink); }
 .st-share-row button { border-radius: 8px; padding: 6px 16px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 600; white-space: nowrap; }

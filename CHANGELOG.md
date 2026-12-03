@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0 (2026-12-03)
+
+### Postman export (flow builder)
+- *File → Export as Postman collection* downloads the flow as a Postman collection (v2.1): one request per HTTP request step, with the step's explanation and the receiver's checks as its description.
+- A *Flow* folder plus one folder per break-it scenario with HTTP attack steps.
+- One `{{<actor>_base_url}}` collection variable per host (taken from the `Host` header), so the collection can be pointed at a test environment.
+- The expected status code (from the response that answers the request) becomes a test, redirects are not followed where a 3xx is expected, and the example response is saved with the request.
+- Shortened example URLs take their full value from the redirect that led there; shortened header values (`…`) are made sendable and flagged.
+- Steps that are not HTTP (Kerberos, LDAP, human actions) are listed as left out.
+
 ## 1.1.0 (2026-12-02)
 
 ### Flow builder on its own page
