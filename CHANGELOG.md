@@ -8,7 +8,7 @@
 - Each request becomes a request step with the full HTTP message: headers, body (raw, form, multipart, GraphQL), and Postman auth (bearer, basic, API key, OAuth 2.0, inherited from folders and the collection) shown as the header it produces.
 - The answer comes from the first saved example, or from the status a test expects. `pm.test` names become the checks; variables a test script saves, and the later requests that use them, are pointed out; JWTs get a decoded artefact.
 - Up to 60 requests; an import report explains what was done and what to edit next.
-- A collection exported by flowscope comes back with its actors, kinds and titles.
+- A collection exported by flowscope carries the whole flow in a `flowscope_source` collection variable (compressed, like a share link), so importing it back restores it exactly: steps that are not HTTP, internal checks, explanations, artefacts and break-it scenarios. Changing base URLs in Postman does not count as an edit. If the requests themselves were edited in Postman, the draft is rebuilt from them and the original flow is offered with one click.
 
 ## 1.2.0 (2026-12-03)
 

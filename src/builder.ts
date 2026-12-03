@@ -3,12 +3,11 @@ import "./builder.css";
 import { categoryOrder, flows } from "./flows";
 import { parseFlow, serializeFlow, TEMPLATE } from "./lib/dsl";
 import { escapeHtml } from "./lib/markup";
-import { toPostman } from "./lib/postman";
+import { SOURCE_VAR, toPostman } from "./lib/postman";
 import { encodeShare } from "./lib/share";
 import { drafts, store } from "./lib/store";
 import { validateFlow } from "./lib/validate";
-import { download, draftTitle, importAny, LONG_LINK, previewable } from "./ui/builder";
-import type { ImportReport } from "./lib/postman-import";
+import { download, draftTitle, importFull, LONG_LINK, previewable, type ImportResult } from "./ui/builder";
 import { fillGlossary, setupPopover, wireDialog, wireKeys, wireMenus, wireTheme } from "./ui/chrome";
 import { Player } from "./ui/player";
 
@@ -232,10 +231,10 @@ async function importFile(file: File) {
   try {
     // Postman collections with saved responses get large; the import keeps at most a few KB per message.
     if (file.size > 8 * 1024 * 1024) throw new Error("the file is larger than 8 MB");
-    const { text, postman } = importAny(await file.text());
-    if (!postman && text.length > 512 * 1024) throw new Error("the flow is larger than 512 KB");
-    newDraft(text);
-    if (postman) showImportReport(file.name, postman);
+    const result = await importFull(await file.text());
+    if (!result.postman && result.text.length > 512 * 1024) throw new Error("the flow is larger than 512 KB");
+    newDraft(result.text);
+    if (result.postman) showImportReport(file.name, result);
   } catch (err) {
     alert(`Import failed: ${(err as Error).message}`);
   }
@@ -262,7 +261,7 @@ document.querySelector(".st-editor .menu-pop:not(#new-menu)")!.addEventListener(
   if (b === "export") {
     flush();
     download(`${parseFlow(ta.value).flow.id || "flow"}.flow`, ta.value);
-  } else if (b === "postman") exportPostman();
+  } else if (b === "postman") void exportPostman();
   else if (b === "duplicate") newDraft(ta.value);
   else if (b === "delete") {
     if (!confirm(`Delete the draft "${draftTitle(ta.value)}"? This cannot be undone (export it first if you want to keep it).`)) return;
@@ -282,21 +281,43 @@ $("#open-full").addEventListener("click", flush);
 const postmanDlg = $<HTMLDialogElement>("#postman-dlg");
 wireDialog(null, postmanDlg);
 
-function showImportReport(name: string, r: ImportReport) {
+function showImportReport(name: string, result: ImportResult) {
+  const r = result.postman!;
   $("#postman-title").textContent = "Imported from Postman";
-  $("#postman-body").innerHTML = `
-    <p class="st-done">✓ <code>${escapeHtml(name)}</code> is now a draft: <strong>${r.requests} request${r.requests === 1 ? "" : "s"}</strong> between ${r.actors} actors (the sender, plus one per host).</p>
-    <p>Each request is a step with the full HTTP message; its saved example (or the status its test expects) is the answer. Test names became the checks, tokens in requests and responses can be decoded, and variables that a script saves for later requests are pointed out.</p>
-    <p>What a collection cannot say is <em>why</em>: edit each step's <code>new:</code> and <code>engineer:</code> lines to explain it, rename actors (a host name is a poor actor name), and add <code>break</code> scenarios for the demo.</p>
-    ${r.notes.length ? `<h3>Notes</h3><ul>${r.notes.map((n) => `<li>${escapeHtml(n)}</li>`).join("")}</ul>` : ""}`;
+  const notes = r.notes.length ? `<h3>Notes</h3><ul>${r.notes.map((n) => `<li>${escapeHtml(n)}</li>`).join("")}</ul>` : "";
+  if (result.restored === "exact") {
+    $("#postman-body").innerHTML = `
+      <p class="st-done">✓ <code>${escapeHtml(name)}</code> was exported by flowscope: the original flow was restored exactly, as a new draft.</p>
+      <p>Everything a collection cannot hold came back with it: steps that are not HTTP, internal checks, explanations, artefacts and break-it scenarios. Base URLs you changed in Postman do not affect the flow.</p>`;
+  } else {
+    $("#postman-body").innerHTML = `
+      <p class="st-done">✓ <code>${escapeHtml(name)}</code> is now a draft: <strong>${r.requests} request${r.requests === 1 ? "" : "s"}</strong> between ${r.actors} actors (the sender, plus one per host).</p>
+      ${
+        result.restored === "changed"
+          ? `<div class="st-warn"><p><strong>The requests were changed in Postman</strong> after flowscope exported them, so this draft was rebuilt from the requests as they are now. Steps that are not HTTP, explanations and break-it scenarios are not in it.</p><button type="button" class="primary" id="restore-original">Use the original flowscope flow instead</button></div>`
+          : ""
+      }
+      <p>Each request is a step with the full HTTP message; its saved example (or the status its test expects) is the answer. Test names became the checks, tokens in requests and responses can be decoded, and variables that a script saves for later requests are pointed out.</p>
+      <p>What a collection cannot say is <em>why</em>: edit each step's <code>new:</code> and <code>engineer:</code> lines to explain it, rename actors (a host name is a poor actor name), and add <code>break</code> scenarios for the demo.</p>
+      ${notes}`;
+    $("#postman-body").querySelector("#restore-original")?.addEventListener("click", () => {
+      ta.value = result.original!;
+      ta.dispatchEvent(new Event("input"));
+      flush();
+      refresh();
+      renderDrafts();
+      postmanDlg.close();
+    });
+  }
   postmanDlg.showModal();
 }
 
-function exportPostman() {
+async function exportPostman() {
   $("#postman-title").textContent = "Postman collection";
   flush();
   const flow = previewable(parseFlow(ta.value).flow);
-  const { collection, requests, skipped } = toPostman(flow);
+  // The full flow travels inside the collection, so importing it back restores everything.
+  const { collection, requests, skipped } = toPostman(flow, { source: await encodeShare(ta.value) });
   const file = `${flow.id || "flow"}.postman_collection.json`;
   const list = (items: string[]) => `<ul>${items.map((x) => `<li>${x}</li>`).join("")}</ul>`;
   const skippedHtml = skipped.length
@@ -315,8 +336,10 @@ function exportPostman() {
     <h3>Point it at your environment</h3>
     <p>Change these collection variables (Collection → Variables). The values are the flow's examples:</p>
     <div class="table-scroll"><table class="fields"><tbody>${collection.variable
+      .filter((v) => v.key !== SOURCE_VAR)
       .map((v) => `<tr><th><code>${escapeHtml(v.key)}</code></th><td><code>${escapeHtml(v.value)}</code><div class="why">${escapeHtml(v.description ?? "")}</div></td></tr>`)
       .join("")}</tbody></table></div>
+    <p class="muted">The collection also carries the whole flow in the <code>${SOURCE_VAR}</code> variable, so importing it back into flowscope restores everything, including the steps that are not HTTP.</p>
     <p class="muted">Codes, tokens and credentials in the requests are the flow's example values: replace them with your own test values. Run break-it folders only against a test environment you own.</p>
     ${skippedHtml}`;
   postmanDlg.showModal();

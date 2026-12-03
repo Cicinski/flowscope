@@ -5,7 +5,9 @@ import { parseFlow, serializeFlow } from "../src/lib/dsl";
 import { toPostman } from "../src/lib/postman";
 import { fromPostman, isPostmanCollection, MAX_IMPORTED_REQUESTS } from "../src/lib/postman-import";
 import { validateFlow } from "../src/lib/validate";
-import { importAny } from "../src/ui/builder";
+import { encodeShare } from "../src/lib/share";
+import { TEMPLATE } from "../src/lib/dsl";
+import { importAny, importFull, previewable } from "../src/ui/builder";
 
 const generic = JSON.parse(readFileSync(new URL("./fixtures/generic.postman_collection.json", import.meta.url), "utf8"));
 
@@ -102,5 +104,46 @@ describe("Postman import", () => {
     expect(importAny(JSON.stringify(generic)).postman?.requests).toBe(5);
     expect(() => importAny('{"hello":1}')).toThrow(/neither/);
     expect(() => fromPostman({ info: { name: "e" }, item: [] })).toThrow(/no requests/);
+  });
+
+  describe("round trip through Postman with the embedded flow", () => {
+    async function exported(text: string) {
+      return toPostman(previewable(parseFlow(text).flow), { source: await encodeShare(text) }).collection;
+    }
+
+    it.each<[string, string]>([["the builder starter flow", TEMPLATE], ...flows.map((f): [string, string] => [f.id, serializeFlow(f)])])("%s comes back exactly", async (_n, text) => {
+      const col = await exported(text);
+      if (!toPostman(parseFlow(text).flow).requests) return; // nothing HTTP to export
+      // as if saved and exported again by Postman: plain JSON, extra fields added
+      const resaved = JSON.parse(JSON.stringify(col));
+      for (const v of resaved.variable) v.type = "string";
+      const r = await importFull(JSON.stringify(resaved));
+      expect(r.restored).toBe("exact");
+      expect(r.text).toBe(text);
+    });
+
+    it("pointing base URLs at a test environment is not an edit", async () => {
+      const col = await exported(TEMPLATE);
+      for (const v of col.variable) if (v.key.endsWith("_base_url")) v.value = "http://localhost:8080";
+      expect((await importFull(JSON.stringify(col))).restored).toBe("exact");
+    });
+
+    it("requests edited in Postman: rebuilt from them, original offered", async () => {
+      const col = await exported(TEMPLATE);
+      const first = col.item.flatMap((x) => ("request" in x ? [x] : x.item))[0];
+      first.request.header.push({ key: "X-Tenant", value: "partner-7" });
+      const r = await importFull(JSON.stringify(col));
+      expect(r.restored).toBe("changed");
+      expect(r.original).toBe(TEMPLATE);
+      expect(r.text).toContain("X-Tenant: partner-7");
+    });
+
+    it("a damaged embedded flow falls back to the requests", async () => {
+      const col = await exported(TEMPLATE);
+      col.variable.find((v) => v.key === "flowscope_source")!.value = "AAAAAAAAAAAAAAAA";
+      const r = await importFull(JSON.stringify(col));
+      expect(r.restored).toBeUndefined();
+      expect(r.postman?.notes[0]).toContain("could not be read");
+    });
   });
 });

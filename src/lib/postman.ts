@@ -14,6 +14,14 @@ import { applyScenario } from "./scenario";
  * step that answers the request) becomes a test, and the response artefact becomes a saved example.
  */
 
+/**
+ * Collection variable that carries the whole flow (flowscope text, compressed like a share link).
+ * A collection only holds HTTP requests; this lets flowscope restore everything else on import:
+ * non-HTTP steps, internal checks, explanations, break-it scenarios. Postman keeps collection variables
+ * when a collection is saved and exported again.
+ */
+export const SOURCE_VAR = "flowscope_source";
+
 export const POSTMAN_SCHEMA = "https://schema.getpostman.com/json/collection/v2.1.0/collection.json";
 
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"] as const;
@@ -362,7 +370,8 @@ function itemsFor(ctx: Ctx, steps: Step[], only?: (s: Step) => boolean): PmItem[
   return out;
 }
 
-export function toPostman(flow: Flow): PostmanResult {
+/** `source`: the flow's text compressed with encodeShare, embedded so flowscope can import it back exactly. */
+export function toPostman(flow: Flow, opts: { source?: string } = {}): PostmanResult {
   const ctx: Ctx = { flow, actors: flow.actors, hosts: new Map(), skipped: [] };
   const main = itemsFor(ctx, flow.steps);
 
@@ -409,6 +418,14 @@ export function toPostman(flow: Flow): PostmanResult {
     "point the `*_base_url` collection variables at a test environment and replace example codes, tokens and credentials with your own.",
     ...(ctx.skipped.length ? ["", "Steps left out (not HTTP):", ...ctx.skipped.map((s) => `- ${plain(s.label)}`)] : []),
   ].join("\n");
+
+  if (opts.source)
+    variable.push({
+      key: SOURCE_VAR,
+      value: opts.source,
+      type: "string",
+      description: "The complete flowscope flow, compressed: lets flowscope import this collection back exactly (steps that are not HTTP, explanations, break-it scenarios). Not used by any request; safe to delete.",
+    });
 
   return {
     collection: {

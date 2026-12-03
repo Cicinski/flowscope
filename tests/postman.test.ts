@@ -24,6 +24,7 @@ describe("Postman export", () => {
       for (const ex of it.response) expect(ex.code).toBeGreaterThanOrEqual(100);
     }
     for (const v of collection.variable) expect(v.value).toMatch(/^https:\/\/[^/]+$/);
+    expect(vars.has("flowscope_source")).toBe(false); // only when the builder passes the source
   });
 
   it("OIDC: the token request is form-encoded and redirects are not followed", () => {

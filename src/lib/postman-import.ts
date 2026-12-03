@@ -82,6 +82,41 @@ export interface ImportReport {
   notes: string[];
 }
 
+/** The flow flowscope embedded when it exported this collection (compressed text), if any. */
+export function embeddedSource(file: unknown): string | undefined {
+  if (!isPostmanCollection(file)) return undefined;
+  const v = (file.variable ?? []).find((x) => x && str(x.key) === "flowscope_source");
+  const value = str(v?.value);
+  return /^[A-Za-z0-9_-]{8,}$/.test(value) ? value : undefined;
+}
+
+/**
+ * What the requests of a collection say, in a form that survives Postman re-saving the file
+ * (it adds `type` fields, rebuilds URL objects, and so on). Used to tell whether the requests were
+ * edited in Postman after flowscope exported them. Base-URL variables are not part of it: pointing the
+ * collection at a test environment is expected and is not an edit.
+ */
+export function requestSignature(file: unknown): string {
+  if (!isPostmanCollection(file)) return "";
+  const out: string[] = [];
+  const visit = (nodes: PmNode[]) => {
+    for (const n of nodes ?? []) {
+      if (!n || typeof n !== "object") continue;
+      if (Array.isArray(n.item)) {
+        visit(n.item);
+        continue;
+      }
+      if (!n.request) continue;
+      const r: PmReq = typeof n.request === "string" ? { method: "GET", url: n.request } : n.request;
+      const b = r.body;
+      const body = !b?.mode ? "" : b.mode === "urlencoded" ? kvList(b.urlencoded).map((x) => `${x.key}=${x.value}`).join("&") : b.mode === "raw" ? str(b.raw) : JSON.stringify(b);
+      out.push([str(r.method).toUpperCase() || "GET", urlString(r.url), kvList(r.header).map((h) => `${h.key}:${h.value}`).join("\n"), body].join("\u0000"));
+    }
+  };
+  visit(file.item ?? []);
+  return out.join("\u0001");
+}
+
 export function isPostmanCollection(v: unknown): v is PmFile {
   const o = v as PmFile;
   return !!o && typeof o === "object" && !!o.info && Array.isArray(o.item) && (typeof o.info.schema !== "string" || o.info.schema.includes("collection"));
