@@ -7,7 +7,8 @@ import { toPostman } from "./lib/postman";
 import { encodeShare } from "./lib/share";
 import { drafts, store } from "./lib/store";
 import { validateFlow } from "./lib/validate";
-import { download, draftTitle, importText, LONG_LINK, previewable } from "./ui/builder";
+import { download, draftTitle, importAny, LONG_LINK, previewable } from "./ui/builder";
+import type { ImportReport } from "./lib/postman-import";
 import { fillGlossary, setupPopover, wireDialog, wireKeys, wireMenus, wireTheme } from "./ui/chrome";
 import { Player } from "./ui/player";
 
@@ -193,7 +194,7 @@ problemsEl.addEventListener("click", (e) => {
 draftSelect.addEventListener("change", () => open(draftSelect.value));
 
 $("#new-menu").innerHTML =
-  `<button type="button" role="menuitem" data-new="">Blank starter flow</button><hr><p class="menu-head">Copy a built-in flow</p>` +
+  `<button type="button" role="menuitem" data-new="">Blank starter flow</button><button type="button" role="menuitem" data-new="@postman">From a Postman collection…</button><hr><p class="menu-head">Copy a built-in flow</p>` +
   categoryOrder
     .map((cat) => {
       const list = flows.filter((f) => f.category === cat);
@@ -205,6 +206,10 @@ $("#new-menu").innerHTML =
 $("#new-menu").addEventListener("click", (e) => {
   const b = (e.target as Element).closest<HTMLElement>("[data-new]");
   if (!b) return;
+  if (b.dataset.new === "@postman") {
+    importInput.click();
+    return;
+  }
   const f = flows.find((x) => x.id === b.dataset.new);
   newDraft(f ? serializeFlow({ ...f, id: `${f.id}-copy`, title: `${f.title} (copy)`, category: "My flows" }) : TEMPLATE);
 });
@@ -216,16 +221,40 @@ importInput.closest("label")!.addEventListener("keydown", (e) => {
     importInput.click();
   }
 });
-importInput.addEventListener("change", async () => {
+importInput.addEventListener("change", () => {
   const file = importInput.files?.[0];
   importInput.value = "";
-  if (!file) return;
+  if (file) void importFile(file);
+});
+
+/** A .flow text file, a flowscope flow as JSON, or a Postman collection (v2.0 / v2.1). */
+async function importFile(file: File) {
   try {
-    if (file.size > 512 * 1024) throw new Error("the file is larger than 512 KB");
-    newDraft(importText(await file.text()));
+    // Postman collections with saved responses get large; the import keeps at most a few KB per message.
+    if (file.size > 8 * 1024 * 1024) throw new Error("the file is larger than 8 MB");
+    const { text, postman } = importAny(await file.text());
+    if (!postman && text.length > 512 * 1024) throw new Error("the flow is larger than 512 KB");
+    newDraft(text);
+    if (postman) showImportReport(file.name, postman);
   } catch (err) {
     alert(`Import failed: ${(err as Error).message}`);
   }
+}
+
+// Drop a file on the editor to import it.
+const code = $(".st-code");
+code.addEventListener("dragover", (e) => {
+  if (!e.dataTransfer?.types.includes("Files")) return;
+  e.preventDefault();
+  code.classList.add("drop");
+});
+code.addEventListener("dragleave", () => code.classList.remove("drop"));
+code.addEventListener("drop", (e) => {
+  code.classList.remove("drop");
+  const file = e.dataTransfer?.files[0];
+  if (!file) return;
+  e.preventDefault();
+  void importFile(file);
 });
 
 document.querySelector(".st-editor .menu-pop:not(#new-menu)")!.addEventListener("click", (e) => {
@@ -253,7 +282,18 @@ $("#open-full").addEventListener("click", flush);
 const postmanDlg = $<HTMLDialogElement>("#postman-dlg");
 wireDialog(null, postmanDlg);
 
+function showImportReport(name: string, r: ImportReport) {
+  $("#postman-title").textContent = "Imported from Postman";
+  $("#postman-body").innerHTML = `
+    <p class="st-done">✓ <code>${escapeHtml(name)}</code> is now a draft: <strong>${r.requests} request${r.requests === 1 ? "" : "s"}</strong> between ${r.actors} actors (the sender, plus one per host).</p>
+    <p>Each request is a step with the full HTTP message; its saved example (or the status its test expects) is the answer. Test names became the checks, tokens in requests and responses can be decoded, and variables that a script saves for later requests are pointed out.</p>
+    <p>What a collection cannot say is <em>why</em>: edit each step's <code>new:</code> and <code>engineer:</code> lines to explain it, rename actors (a host name is a poor actor name), and add <code>break</code> scenarios for the demo.</p>
+    ${r.notes.length ? `<h3>Notes</h3><ul>${r.notes.map((n) => `<li>${escapeHtml(n)}</li>`).join("")}</ul>` : ""}`;
+  postmanDlg.showModal();
+}
+
 function exportPostman() {
+  $("#postman-title").textContent = "Postman collection";
   flush();
   const flow = previewable(parseFlow(ta.value).flow);
   const { collection, requests, skipped } = toPostman(flow);

@@ -30,6 +30,8 @@ body.studio.dragging { cursor: col-resize; user-select: none; }
 
 /* ---------- code editor */
 .st-code { flex: 1; min-height: 0; display: flex; position: relative; font: 0.84rem/1.6 var(--mono); }
+.st-code.drop { outline: 2px dashed var(--accent); outline-offset: -6px; }
+.st-code.drop::after { content: "Drop to import (.flow, JSON or Postman collection)"; position: absolute; inset: auto 0 16px; text-align: center; font: 600 0.9rem var(--font); color: var(--accent); pointer-events: none; }
 .st-gutter { flex: none; margin: 0; padding: 12px 10px 12px 8px; min-width: 3.4em; text-align: right; color: var(--faint); background: var(--surface-2); border-right: 1px solid var(--line); overflow: hidden; user-select: none; font: inherit; }
 .st-gutter .bad { color: var(--danger); font-weight: 700; }
 #bld-text { flex: 1; min-width: 0; margin: 0; border: 0; border-radius: 0; resize: none; padding: 12px 14px; font: inherit; background: var(--surface); color: var(--ink); tab-size: 2; white-space: pre; overflow: auto; }

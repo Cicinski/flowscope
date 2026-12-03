@@ -207,7 +207,7 @@ step x: a -> a: POST /token grant_type=urn:x:y
   it("imports a flow as JSON by converting it to text", () => {
     const f = byId("client-credentials");
     expect(normal(parseFlow(importText(JSON.stringify(f))).flow)).toEqual(normal(f));
-    expect(() => importText('{"hello": 1}')).toThrow(/not a flowscope flow/);
+    expect(() => importText('{"hello": 1}')).toThrow(/neither a flowscope flow nor a Postman collection/);
   });
 });
 

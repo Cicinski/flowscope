@@ -79,6 +79,8 @@ break any-tenant: Gateway skips the tenant check
 
 **Postman export.** *File → Export as Postman collection* turns the flow into a Postman collection (v2.1): one request per HTTP request step, a folder per break-it scenario, one `{{<actor>_base_url}}` variable per host, the expected status code as a test and the example response saved with each request. Non-HTTP steps (Kerberos, LDAP, human actions) are listed as left out. Tests check that every built-in flow exports to a sendable collection (valid header names and values, every host variable defined).
 
+**Postman import.** *New → From a Postman collection* (or dropping the file on the editor) turns a Postman collection (v2.0 or v2.1) into a draft: one actor for the sender and one per host, a request step with the full HTTP message (Postman auth shown as the header it produces) and an answer step per item, from the saved example or the status a test expects. `pm.test` names become checks, JWTs get a decoded artefact, and variables a test script saves for later requests are pointed out. Up to 60 requests. A collection exported by flowscope comes back with its actors and titles.
+
 Arrows: `->` request, `-->` response, `~>` redirect via the browser, `=>` human action. An arrow from an actor to itself is an internal check. The full syntax reference is in the builder, and any built-in flow can be copied into it as a starting point.
 
 - **Privacy:** drafts are stored only in your browser (`localStorage`). Nothing is uploaded.

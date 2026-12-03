@@ -1,5 +1,6 @@
 import type { Flow } from "../model";
 import { parseFlow, serializeFlow } from "../lib/dsl";
+import { fromPostman, isPostmanCollection, type ImportReport } from "../lib/postman-import";
 import { applyScenario } from "../lib/scenario";
 
 /** Long share links get cut off by some chat tools and email clients. */
@@ -33,12 +34,20 @@ export function download(name: string, text: string, type = "text/plain;charset=
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** Accepts the text format, or a flow as JSON (converted to the text format). */
-export function importText(raw: string): string {
+/** Accepts the text format, a flow as JSON, or a Postman collection (all converted to the text format). */
+export function importAny(raw: string): { text: string; postman?: ImportReport } {
   const t = raw.trim();
-  if (!t.startsWith("{")) return raw;
-  const f = JSON.parse(t) as Flow;
-  if (!f || !Array.isArray(f.actors) || !Array.isArray(f.steps)) throw new Error("this JSON is not a flowscope flow (no actors or steps)");
-  return serializeFlow(f);
+  if (!t.startsWith("{")) return { text: raw };
+  const j = JSON.parse(t) as unknown;
+  if (isPostmanCollection(j)) {
+    const { flow, report } = fromPostman(j);
+    return { text: serializeFlow(flow), postman: report };
+  }
+  const f = j as Flow;
+  if (!f || !Array.isArray(f.actors) || !Array.isArray(f.steps)) throw new Error("this JSON is neither a flowscope flow nor a Postman collection");
+  return { text: serializeFlow(f) };
 }
 
+export function importText(raw: string): string {
+  return importAny(raw).text;
+}

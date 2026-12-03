@@ -1,0 +1,38 @@
+{
+  "info": { "name": "Orders API: [[demo]]", "description": "Partner orders API.\n\nSecond paragraph.", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json" },
+  "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }] },
+  "variable": [{ "key": "baseUrl", "value": "https://orders.example.com/v1" }, { "key": "authUrl", "value": "https://login.example.com" }],
+  "item": [
+    {
+      "name": "Auth",
+      "auth": { "type": "basic", "basic": [{ "key": "username", "value": "orders-client" }, { "key": "password", "value": "{{client_secret}}" }] },
+      "item": [
+        {
+          "name": "Get token",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test(\"Status is 200\", () => pm.response.to.have.status(200));", "pm.test('has access_token', () => pm.expect(pm.response.json().access_token).to.be.a('string'));", "pm.collectionVariables.set(\"access_token\", pm.response.json().access_token);"] } }],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": { "mode": "urlencoded", "urlencoded": [{ "key": "grant_type", "value": "client_credentials" }, { "key": "scope", "value": "orders:read orders:write" }, { "key": "ignored", "value": "x", "disabled": true }] },
+            "url": { "raw": "{{authUrl}}/oauth2/token", "host": ["{{authUrl}}"], "path": ["oauth2", "token"] }
+          },
+          "response": [{ "name": "OK", "code": 200, "status": "OK", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": "{\"access_token\":\"eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJvcmRlcnMtY2xpZW50Iiwic2NvcGUiOiJvcmRlcnM6cmVhZCJ9.c2ln\",\"token_type\":\"Bearer\",\"expires_in\":300}" }]
+        }
+      ]
+    },
+    {
+      "name": "List orders",
+      "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }, { "key": "X-Off", "value": "1", "disabled": true }], "url": "{{baseUrl}}/orders?status=open", "description": "Lists the **open** orders for the partner." },
+      "event": [{ "listen": "test", "script": { "exec": "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });" } }]
+    },
+    {
+      "name": "Upload invoice",
+      "request": { "method": "POST", "url": "{{baseUrl}}/invoices", "body": { "mode": "formdata", "formdata": [{ "key": "file", "type": "file", "src": "invoice.pdf" }, { "key": "orderId", "value": "42", "type": "text" }] } }
+    },
+    {
+      "name": "Search (GraphQL)",
+      "request": { "method": "POST", "url": "https://graph.example.com/graphql", "auth": { "type": "apikey", "apikey": [{ "key": "key", "value": "X-Api-Key" }, { "key": "value", "value": "{{api_key}}" }, { "key": "in", "value": "header" }] }, "body": { "mode": "graphql", "graphql": { "query": "{ orders { id } }", "variables": "{\"n\": 1}" } } }
+    },
+    { "name": "Legacy", "request": "http://legacy.example.com:8080/ping" }
+  ]
+}

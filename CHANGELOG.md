@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.0 (2026-12-03)
+
+### Postman import (flow builder)
+- *New → From a Postman collection…*, *File → Import*, or dropping the file on the editor turns a Postman collection (v2.0 / v2.1) into a draft to visualise and present.
+- One actor for the sender and one per host (from `{{baseUrl}}`-style variables or hostnames, kind guessed: identity provider or API). A party that is called and also calls others is one actor.
+- Each request becomes a request step with the full HTTP message: headers, body (raw, form, multipart, GraphQL), and Postman auth (bearer, basic, API key, OAuth 2.0, inherited from folders and the collection) shown as the header it produces.
+- The answer comes from the first saved example, or from the status a test expects. `pm.test` names become the checks; variables a test script saves, and the later requests that use them, are pointed out; JWTs get a decoded artefact.
+- Up to 60 requests; an import report explains what was done and what to edit next.
+- A collection exported by flowscope comes back with its actors, kinds and titles.
+
 ## 1.2.0 (2026-12-03)
 
 ### Postman export (flow builder)

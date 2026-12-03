@@ -41,7 +41,7 @@
           <details class="menu">
             <summary aria-label="More draft actions">File</summary>
             <div class="menu-pop" role="menu">
-              <label role="menuitem" tabindex="0" class="menu-file">Import a file…<input type="file" id="bld-import" accept=".flow,.txt,.json,text/plain,application/json" class="sr"></label>
+              <label role="menuitem" tabindex="0" class="menu-file">Import a file (.flow, JSON, Postman)…<input type="file" id="bld-import" accept=".flow,.txt,.json,text/plain,application/json" class="sr"></label>
               <button type="button" role="menuitem" data-b="export">Export as .flow file</button>
               <button type="button" role="menuitem" data-b="postman">Export as Postman collection</button>
               <button type="button" role="menuitem" data-b="duplicate">Duplicate this draft</button>
@@ -126,6 +126,8 @@ actor idp: Partner IdP [idp] Their Entra ID</pre>
     | Content-Type: application/x-www-form-urlencoded
     |
     | grant_type=client_credentials&amp;scope=orders.read</pre>
+      <h3>Postman import</h3>
+      <p class="muted"><em>New → From a Postman collection</em> (or drop the file on the editor) turns a collection into a draft: one actor per host, a request and an answer per item, test names as checks. Up to 60 requests.</p>
       <h3>Text</h3>
       <p class="muted"><code>`code`</code>, <code>**bold**</code>, <code>*italic*</code> and <code>[[glossary term]]</code>. A <code>jwt</code> artefact is decoded and every claim shown; a <code>url</code> artefact is split into parameters.</p>
     </dialog>
